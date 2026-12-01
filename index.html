@@ -228,9 +228,6 @@ html.lock,html.lock body{overflow:hidden;height:100%}
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
     <div class="swatches" id="pAccent"></div>
-    <h4>Early-out perk tracker</h4>
-    <label class="chk"><input type="checkbox" id="pPerkOn"><span>Show perk tracker<small>For departments with a yearly early-out perk</small></span></label>
-    <div class="srow" id="pPerkMaxRow"><span class="sub" style="flex:1">Perks per year</span><div class="stepper"><button id="pMinus" aria-label="Fewer">−</button><b id="pMax">5</b><button id="pPlus" aria-label="More">+</button></div></div>
     <h4>Regular days off</h4>
     <p class="sub" style="margin:0 0 8px">Absences on either side of these days count as consecutive.</p>
     <div class="days" id="days"></div>
@@ -337,7 +334,7 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',blue:'#60a5fa',violet:'#a78bfa',pink:'#f472b6',orange:'#fb923c',lime:'#a3e635'};
-db.prefs={name:'',theme:'dark',accent:'teal',perkOn:true,perkMax:5,...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',...(db.prefs||{})};
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -388,7 +385,7 @@ function render(){
   $('hint').textContent=pa.consec?`${fmt(dn(sel()))} follows another absence, so it counts ½ pt.`:'';
   // perks
   const yp=db.perks.filter(p=>p.startsWith(YR)).sort(),used=yp.length;
-  const PM=db.prefs.perkMax;$('perkSec').style.display=db.prefs.perkOn?'':'none';
+  const PM=5;
   $('perkLbl').textContent=`${Math.max(0,PM-used)} of ${PM} left in ${YR} · no points`;
   $('perks').innerHTML=Array.from({length:PM},(_,k)=>k+1).map(i=>`<span class="${i<=used?'on':''}">${i<=used?'✓':i}</span>`).join('');
   $('perkChips').innerHTML=yp.map(p=>`<span>${esc(short(dn(p)))}<button data-perk="${esc(p)}" aria-label="Remove">✕</button></span>`).join('');
@@ -467,15 +464,11 @@ function renderPrefs(){
   const p=db.prefs;$('pName').value=p.name;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
-  $('pPerkOn').checked=p.perkOn;$('pPerkMaxRow').style.display=p.perkOn?'':'none';$('pMax').textContent=p.perkMax;
 }
 const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
 $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setPref('accent',b.dataset.a)});
-$('pPerkOn').addEventListener('change',e=>setPref('perkOn',e.target.checked));
-$('pMinus').onclick=()=>setPref('perkMax',Math.max(1,db.prefs.perkMax-1));
-$('pPlus').onclick=()=>setPref('perkMax',Math.min(20,db.prefs.perkMax+1));
 $('openSet').onclick=()=>{renderDays();renderPrefs();$('sheet').classList.add('open')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};

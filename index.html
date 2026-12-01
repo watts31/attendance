@@ -115,7 +115,8 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--li
 .quick button:active{background:var(--ink);color:var(--bg)}
 .other{width:100%;min-height:46px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--mute);font-size:15px}
 .hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
-.perkrow{display:flex;gap:8px;align-items:center;margin-top:12px}
+.perkrow{display:flex;gap:8px;align-items:center;margin-top:14px}
+#perkLog{margin-top:8px}
 .perkrow input{flex:1;height:44px}
 .perkrow button{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--blue);background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue);font-weight:600;white-space:nowrap}
 .perkrow button:disabled{opacity:.4}
@@ -138,6 +139,12 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .banner{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--amber) 16%,var(--card));border:1px solid var(--amber);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:12px;font-size:14px}
 .banner.on{display:flex}.banner span{flex:1}.banner button{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--amber);color:#2a1a00;font-weight:700}
 .cust{display:none;gap:8px;margin:-2px 0 10px}.cust.on{display:flex}
+/* perk dots */
+.pdots{display:flex;gap:10px;margin:12px 0 2px}
+.pdots span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:var(--mute);font-size:14px;font-weight:600}
+.pdots span.on{background:var(--teal);border-color:var(--teal);color:var(--on)}
+.pdots svg{width:20px;height:20px}
+#perkLog .item{--c:var(--teal)}
 /* perk list */
 .plist{margin:10px 0 4px;border-top:1px solid var(--line)}
 .prow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 40px;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line)}
@@ -206,12 +213,14 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <p class="hint" id="hint"></p>
   </section>
 
-  <div id="perkSec"><h2>Early-out perk</h2>
+  <div id="perkSec"><h2>Surveillance Early-Out Perk</h2>
   <section class="card">
     <div class="plbl"><span class="lbl" id="perkLbl"></span><strong id="perkLeft"></strong></div>
-    <div class="plist" id="perks"></div>
+    <div class="pdots" id="perks"></div>
     <div class="perkrow"><input type="date" id="perkDate" aria-label="Perk date"><button id="usePerk">Use one</button></div>
-  </section></div>
+  </section>
+  <div id="perkLog"></div>
+  </div>
 
   <h2>Record</h2>
   <div class="tabs" role="tablist" id="tabs">
@@ -423,9 +432,9 @@ function render(){
   const yp=db.perks.filter(p=>p.startsWith(YR)).sort(),used=yp.length;
   const PM=5;
   $('perkLbl').textContent=`Left in ${YR} · no points`;$('perkLeft').textContent=`${Math.max(0,PM-used)} of ${PM}`;
-  $('perks').innerHTML=Array.from({length:Math.max(PM,used)},(_,k)=>{const p=yp[k];
-    return p?`<div class="prow used"><i>${k+1}</i><b>${esc(fmt(dn(p),{month:'long',day:'numeric'}))}</b><em>${esc(fmt(dn(p),{weekday:'short'}))}</em><button data-perk="${esc(p)}" aria-label="Remove">✕</button></div>`
-      :`<div class="prow open"><i>${k+1}</i><b>Available</b><em></em><span></span></div>`}).join('');
+  const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('perks').innerHTML=Array.from({length:Math.max(PM,used)},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
+  $('perkLog').innerHTML=[...yp].reverse().map((p,k)=>`<div class="item"><span class="dot"></span><div><div class="t">Early out #${used-k}</div><div class="d">${esc(fmt(dn(p),{weekday:'long',month:'short',day:'numeric',year:'numeric'}))}</div></div><div class="pts">perk</div><button class="x" data-perk="${esc(p)}" aria-label="Remove">✕</button></div>`).join('');
   const pd=$('perkDate').value;$('usePerk').disabled=!pd||(pd.startsWith(YR)&&used>=PM);
   renderList(s,f);
 }
@@ -465,7 +474,7 @@ $('quick').addEventListener('click',e=>{const b=e.target.closest('button[data-q]
 $('date').addEventListener('change',render);
 $('perkDate').addEventListener('change',render);
 $('usePerk').addEventListener('click',()=>{const d=$('perkDate').value;if(!d)return;db.perks.push(d);save();render();toast(`Perk used · ${short(dn(d))}`,()=>{const i=db.perks.lastIndexOf(d);if(i>-1)db.perks.splice(i,1);save();render()})});
-$('perks').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
+$('perkLog').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;render()});
 $('list').addEventListener('click',e=>{
   const del=e.target.closest('[data-del]'),yes=e.target.closest('[data-yes]'),no=e.target.closest('[data-no]');

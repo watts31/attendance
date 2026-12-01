@@ -118,6 +118,14 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--li
 .txt{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
 .panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.sheet{overscroll-behavior:contain;touch-action:none}.sheet .panel{touch-action:pan-y}
 html.lock,html.lock body{overflow:hidden;height:100%}
+.imp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin-bottom:8px}
+.imp select,.imp input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;width:100%}
+.staged{margin:10px 0;max-height:40vh;overflow:auto;overscroll-behavior:contain}
+.staged div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 6px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.staged div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staged button{border:0;background:none;color:var(--mute);width:40px;height:40px;flex:none}
+.banner{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--amber) 16%,var(--card));border:1px solid var(--amber);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:12px;font-size:14px}
+.banner.on{display:flex}.banner span{flex:1}.banner button{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--amber);color:#2a1a00;font-weight:700}
 .cust{display:none;gap:8px;margin:-2px 0 10px}.cust.on{display:flex}
 </style>
 </head>
@@ -129,6 +137,7 @@ html.lock,html.lock body{overflow:hidden;height:100%}
     <button class="icon-btn" id="openSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
+  <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
   <section class="card hero" id="hero">
     <div class="lbl">Active points</div>
     <div class="row"><span class="big" id="pts">0</span><span class="of">/ 10</span></div>
@@ -185,12 +194,29 @@ html.lock,html.lock body{overflow:hidden;height:100%}
   </div>
 </div>
 
+<div class="sheet" id="imp">
+  <div class="panel" role="dialog" aria-label="Import past entries">
+    <div style="display:flex;align-items:center"><h3>Import past entries</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <p class="sub" style="margin:-6px 0 12px">Roll-offs are paused while you add. Consecutive days are worked out when you finish.</p>
+    <div class="imp"><input type="date" id="iDate" aria-label="Date"><select id="iType" aria-label="Type">
+      <option value="absence">Absence</option><option value="consec">Consecutive absence (½)</option><option value="tardy">Tardy (½)</option><option value="early">Left early (½)</option><option value="early4">Left before 4 hrs (1)</option><option value="ncns">No show (4)</option><option value="denied">Denied day off (4)</option><option value="pattern">Patterned absence (2)</option><option value="perk">Early-out perk (0)</option></select></div>
+    <label class="chk"><input type="checkbox" id="iLate"><span>Late call-in +½</span></label>
+    <label class="chk"><input type="checkbox" id="iDouble"><span>High-volume day ×2</span></label>
+    <button class="ghost" id="iAdd" style="width:100%">Add to list</button>
+    <div class="staged" id="iList"></div>
+    <div class="add"><button class="ghost" id="iCancel">Discard all</button><div class="pv" id="iCount" style="text-align:right"></div><button class="primary" id="iFinish">Finish</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="sheet">
   <div class="panel" role="dialog" aria-label="Settings">
     <div style="display:flex;align-items:center"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
     <h4>Regular days off</h4>
     <p class="sub" style="margin:0 0 8px">Absences on either side of these days count as consecutive.</p>
     <div class="days" id="days"></div>
+    <h4>Import past entries</h4>
+    <p class="sub" style="margin:0 0 8px">Add your old points in any order. Nothing is calculated until you tap Finish.</p>
+    <div class="btns"><button class="ghost" id="openImp">Start import</button></div>
     <h4>App logo</h4>
     <div class="btns"><label class="ghost" style="display:inline-flex;align-items:center">Choose image<input type="file" id="logoFile" accept="image/*" hidden></label><button class="ghost" id="logoReset">Use default</button></div>
     <h4>Backup</h4>
@@ -421,6 +447,38 @@ $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[]};save();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
+// Import mode: entries are staged (saved, but not counted) until Finish
+const IMP='attendance.import';
+let staged=[];try{staged=JSON.parse(store.get(IMP))||[]}catch(e){}
+const saveStaged=()=>store.set(IMP,JSON.stringify(staged));
+const INAME={consec:'Consecutive absence',perk:'Early-out perk'};
+function renderImp(){
+  $('iList').innerHTML=[...staged].sort((a,b)=>a.date<b.date?1:-1).map(x=>`<div><span>${esc(fmt(dn(x.date)))} · ${esc(INAME[x.type]||TYPES[x.type].name)}${x.late?' + late call':''}${x.double?' ×2':''}</span><button data-s="${x.sid}" aria-label="Remove">✕</button></div>`).join('')||'<p class="sub">Nothing added yet.</p>';
+  $('iCount').textContent=staged.length?`${staged.length} waiting`:'';
+  $('iFinish').disabled=!staged.length;
+  $('impBanner').classList.toggle('on',staged.length>0);
+  $('impBannerTxt').textContent=`Import paused · ${staged.length} entr${staged.length===1?'y':'ies'} waiting`;
+}
+const openImp=()=>{$('iDate').max=todayStr;if(!$('iDate').value)$('iDate').value=todayStr;renderImp();$('sheet').classList.remove('open');$('imp').classList.add('open')};
+$('openImp').onclick=openImp;$('impResume').onclick=openImp;
+$('iAdd').onclick=()=>{const d=$('iDate').value;if(!d)return;const t=$('iType').value;
+  staged.push({sid:Date.now()+Math.random(),date:d,type:t,late:$('iLate').checked&&(t==='absence'||t==='consec'),double:$('iDouble').checked&&t!=='perk'});
+  saveStaged();$('iLate').checked=false;$('iDouble').checked=false;renderImp()};
+$('iList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;staged=staged.filter(x=>String(x.sid)!==b.dataset.s);saveStaged();renderImp()});
+$('iCancel').onclick=()=>{staged=[];saveStaged();renderImp();$('imp').classList.remove('open')};
+$('iFinish').onclick=()=>{
+  const before={entries:JSON.parse(JSON.stringify(db.entries)),perks:[...db.perks]},n=staged.length;
+  let id=nextId();
+  for(const x of staged.sort((a,b)=>a.date<b.date?-1:1)){
+    if(x.type==='perk'){db.perks.push(x.date);continue}
+    const e={id:id++,date:x.date,type:x.type==='consec'?'absence':x.type};
+    if(x.type==='consec')e.fc=true;if(x.late)e.late=true;if(x.double)e.double=true;
+    db.entries.push(e);
+  }
+  staged=[];saveStaged();save();$('imp').classList.remove('open');tab='all';renderImp();render();
+  toast(`Imported ${n} entr${n===1?'y':'ies'}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()});
+};
+renderImp();
 new MutationObserver(()=>document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'))).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();

@@ -1369,6 +1369,7 @@ function showView(v,anim){
   if(anim&&dir){const el=$(VIEWS[v]);el.classList.remove('slide-l','slide-r');void el.offsetWidth;el.classList.add(dir>0?'slide-l':'slide-r')}
   document.querySelectorAll('#tabbar button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   store.set(VIEW,v);
+  if(typeof syncGuard==='function')syncGuard();
 }
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;showView(b.dataset.v,true);window.scrollTo({top:0})});
 // Swipe left/right to change tabs (ignored on inputs, while a pop-up is open, or for mostly-vertical moves)
@@ -1597,7 +1598,24 @@ $('iFinish').onclick=()=>{
   toast(`Imported ${n-skipped} entr${n-skipped===1?'y':'ies'}${skipped?` · skipped ${skipped} already recorded`:''}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()});
 };
 renderImp();renderAnniv();
-new MutationObserver(()=>document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'))).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'));if(typeof syncGuard==='function')syncGuard()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+// Phone back button: close the open pop-up (or form / bell), then return to Points, before leaving the app.
+var armed=false,ignorePop=false;
+function needGuard(){return !!document.querySelector('.sheet.open:not(#discSheet)')||!document.getElementById('bellPop').hidden||(typeof curView!=='undefined'&&curView!=='points')}
+function syncGuard(){const need=needGuard();
+  if(need&&!armed){history.pushState({ag:1},'');armed=true}
+  else if(!need&&armed){armed=false;ignorePop=true;history.back()}}
+window.addEventListener('popstate',()=>{
+  if(ignorePop){ignorePop=false;return}
+  armed=false;
+  const sheets=[...document.querySelectorAll('.sheet.open:not(#discSheet)')];
+  if(sheets.length){const top=sheets[sheets.length-1];
+    if(top.id==='daySheet'&&typeof dsMode!=='undefined'&&dsMode!=='list')closeForm();
+    else top.classList.remove('open')}
+  else if(!document.getElementById('bellPop').hidden)closeBell();
+  else if(curView!=='points')showView('points',true);
+  syncGuard();
+});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 }

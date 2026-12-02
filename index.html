@@ -272,6 +272,16 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .wlink{display:block;width:100%;margin-top:10px;padding:6px 2px;border:0;background:none;text-align:left;color:var(--ai);font-size:14px;font-weight:600}
 .wlink span{color:var(--mute);font-weight:400;margin-left:4px}
 .grid2.one{grid-template-columns:minmax(0,1fr)}
+.cohv{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,var(--card));font-size:14px;color:var(--ink)}.cohv b{color:var(--amber)}
+.cobox{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card2);font-size:14px;line-height:1.55}
+.cobox b{font-size:16px}.cobox .lv{font-weight:600}
+.codl{display:flex;align-items:center;gap:10px;margin-top:12px}.codl label{flex:1;font-size:13px;color:var(--mute)}.codl input{width:130px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px}
+.codead{margin-top:8px;font-size:15px}.codead b{color:var(--ai)}
+.cocall{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin-top:14px;border-radius:14px;border:0;background:var(--teal);color:var(--on);font-size:16px;font-weight:700;text-decoration:none}
+.cocall svg{width:20px;height:20px}
+.coconf{margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--teal);background:var(--at);font-size:15px}
+.coconf .btns{margin-top:10px;justify-content:flex-end}.coconf .ghost,.coconf .cocall{width:auto;height:42px;margin:0;padding:0 16px;font-size:15px;display:inline-flex}
+.colog{width:100%;height:44px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -390,6 +400,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <button data-q="early">Left early<small>½ pt</small></button>
     </div>
     <button class="other" id="openOther">Other / override…</button>
+    <button class="wlink" id="coLink" hidden>Need to call out? <span>Deadline, points and a quick call</span></button>
     <button class="wlink" id="wifLink" hidden>What if…? <span>Preview points before logging</span></button>
     <p class="hint" id="hint"></p>
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
@@ -479,6 +490,14 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 </div>
 
+<div class="sheet" id="coSheet">
+  <div class="panel" role="dialog" aria-label="Calling out">
+    <div style="display:flex;align-items:center"><h3>Calling out</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="pills" id="coDay"><button type="button" data-v="0" aria-pressed="true">Today</button><button type="button" data-v="1" aria-pressed="false">Tomorrow</button></div>
+    <div id="coBody"></div>
+  </div>
+</div>
+
 <div class="sheet" id="wifSheet">
   <div class="panel" role="dialog" aria-label="What if">
     <div style="display:flex;align-items:center"><h3>What if…?</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
@@ -506,6 +525,11 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <h4>Start date</h4>
     <input type="date" class="wide" id="pStart" aria-label="Start date">
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
+    <div id="coSet" hidden>
+    <h4>Call-out contact</h4>
+    <div class="fgrid" style="margin-top:0"><div><label for="pCoName">Who you call</label><input id="pCoName" maxlength="30" placeholder="e.g. Shift supervisor"></div>
+    <div class="two"><div><label for="pCoNum">Phone number</label><input id="pCoNum" type="tel" inputmode="tel" maxlength="20" placeholder="(812) 555-0100"></div><div><label for="pShift">Usual shift start</label><input id="pShift" type="time"></div></div></div>
+    </div>
     <h4>Regular days off</h4>
     <p class="sub" style="margin:0 0 8px">Absences on either side of these days count as consecutive.</p>
     <div class="days" id="days"></div>
@@ -813,6 +837,7 @@ function renderUto(CK){
 const LV=(t,max)=>max===5?(t>=5?['5 points during orientation — separation level','var(--red)']:t>0?[`Orientation — ${ptw(5-t)} before the limit`,'var(--amber)']:['Orientation — clean','#34d399'])
   :t>=10.5?['Separation level','var(--red)']:t>=10?['Final written warning','var(--red)']:t>=8?['Written warning level','var(--red)']:t>=6?['Documented coaching level','var(--amber)']:['Good standing','#34d399'];
 function renderWhatIf(){
+  $('coLink').hidden=!X('callout');if(X('callout')&&$('coSheet').classList.contains('open'))renderCallout();
   $('wifLink').hidden=!X('whatif');if(!X('whatif')||!$('wifSheet').classList.contains('open'))return;
   if(!$('wDate').value)$('wDate').value=todayStr;
   const d=$('wDate').value,ty=$('wType').value,D=Math.max(T,dn(d));
@@ -825,6 +850,37 @@ function renderWhatIf(){
   $('wRes').style.setProperty('--wc',col);
   $('wRes').innerHTML=`Adds <b>+${num(hi.pts)}</b>${hi.hv?` · ${esc(hi.hvWhy)} ×2`:''}${hi.consec?' · consecutive':''}<br>You\u2019d be at <b>${num(w.total)}</b> / ${max}${D>T?` on ${esc(short(D))}`:''} — <span class="lv">${esc(lv)}</span><br>Next roll-off: ${esc(nx(fb))}${(fb&&fw&&fb.day===fw.day)||(!fb&&!fw)?' (no change)':` → <b>${esc(nx(fw))}</b>`}`;
 }
+const PHONE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+let coOff=0,coAsk=false;
+function renderCallout(){
+  const n=T+coOff,d=ds(n),hyp={id:-8,date:d,type:'absence'};
+  const st=db.prefs.start?dn(db.prefs.start):null,max=st!==null&&n>=st&&n<st+90?5:10;
+  const b=simulate(db.entries,db.daysOff,n),w=simulate([...db.entries,hyp],db.daysOff,n),hi=w.items.find(x=>x.id===-8);
+  const lateHyp=simulate([...db.entries,{...hyp,late:true}],db.daysOff,n);
+  const [lv,col]=LV(w.total,max),hv=hvName(n),dup=db.entries.some(e=>e.date===d&&e.type==='absence');
+  const sh=db.prefs.shift,num0=(db.prefs.coNum||'').trim(),tel=num0.replace(/[^0-9+]/g,''),who=db.prefs.coName||'your supervisor';
+  let dl='';
+  if(sh){const [hh,mm]=sh.split(':').map(Number);const t=new Date();t.setHours(hh-1,mm,0,0);
+    const lbl=t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    const past=coOff===0&&new Date()>t;
+    dl=`<div class="codead">Call by <b>${esc(lbl)}</b> ${coOff?'tomorrow':'today'} — 1 hour before your ${esc(t12(sh))} shift.${past?' <span style="color:var(--amber)">That time has passed: calling now adds ½ pt unless it was something unforeseen.</span>':''}</div>`;}
+  $('coBody').innerHTML=
+    (hv?`<div class="cohv"><b>${esc(hv)}</b> — ${coOff?'tomorrow':'today'} is a high-volume day, so points are doubled.</div>`:'')+
+    `<div class="cobox" style="--wc:${col}">${dup?'You already logged an absence for this day.':`An absence ${coOff?'tomorrow':'today'} adds <b>+${num(hi.pts)}</b>${hi.consec?' (consecutive)':''}${hi.hv?' (×2)':''}. You\u2019d be at <b>${num(w.total)}</b> / ${max} — <span class="lv" style="color:${col}">${esc(lv)}</span>.<br><span class="sub">Calling in late adds ½ more (${num(lateHyp.total)} total).</span>`}</div>`+
+    `<div class="codl"><label for="coShift">Shift starts</label><input type="time" id="coShift" value="${esc(sh||'')}"></div>${dl}`+
+    (tel?(coAsk?`<div class="coconf">Call ${esc(who)} at ${esc(num0)}?<div class="btns"><button class="ghost" data-co="no">Cancel</button><a class="cocall" href="tel:${esc(tel)}" data-co="go">${PHONE_SVG}Call</a></div></div>`
+      :`<button class="cocall" data-co="ask">${PHONE_SVG}Call ${esc(who)}</button>`)
+      :`<p class="sub" style="margin-top:14px">Add the number you call in <b>Settings → Profile</b> to call from here. It only opens your dialer — you still press call.</p>`)+
+    (dup?'':`<button class="colog" data-co="log">Log the absence for ${coOff?'tomorrow':'today'}…</button>`);
+}
+$('coLink').onclick=()=>{coOff=0;coAsk=false;$('coDay').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='0'));$('coSheet').classList.add('open');renderCallout()};
+$('coDay').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;coOff=+b.dataset.v;coAsk=false;$('coDay').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCallout()});
+$('coBody').addEventListener('input',e=>{if(e.target.id==='coShift'){db.prefs.shift=e.target.value;save();const v=e.target.value;renderCallout();const i=$('coShift');if(i){i.focus()}}});
+$('coBody').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;const a=b.dataset.co;
+  if(a==='ask'){coAsk=true;renderCallout()}
+  else if(a==='no'){coAsk=false;renderCallout()}
+  else if(a==='go'){setTimeout(()=>{coAsk=false;renderCallout()},500)}
+  else if(a==='log'){$('coSheet').classList.remove('open');showView('points');$('date').value=ds(T+coOff);$('date').max=ds(T+1);qSel='absence';render();setTimeout(()=>$('qBar').scrollIntoView({block:'center'}),50)}});
 $('wifLink').onclick=()=>{$('wDate').value=$('date').value||todayStr;$('wifSheet').classList.add('open');renderWhatIf()};
 $('wDate').addEventListener('input',renderWhatIf);$('wType').addEventListener('change',renderWhatIf);
 function rowHTML(i){
@@ -920,10 +976,11 @@ $('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
-const XOPTS=[['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
+const XOPTS=[['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
 const HIDES=[['banner','Status banner','Good standing / warning box at the top'],['clean','Clean days card',''],['next','Next roll-off card','']];
 function renderPrefs(){renderX();
+  $('coSet').hidden=!X('callout');$('pCoName').value=db.prefs.coName||'';$('pCoNum').value=db.prefs.coNum||'';$('pShift').value=db.prefs.shift||'';
   $('pText').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(db.prefs.text||'n')));
   $('hideList').innerHTML=HIDES.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-h="${k}" ${db.prefs.hide[k]?'':'checked'}><span>${t}${d?`<small>${d}</small>`:''}</span></label>`).join('');
   $('pMon').checked=!!db.prefs.mon;
@@ -931,9 +988,10 @@ function renderPrefs(){renderX();
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
-$('xList').addEventListener('change',e=>{const k=e.target.dataset.x;if(!k)return;db.prefs.x={...db.prefs.x,[k]:e.target.checked};
+$('xList').addEventListener('change',e=>{const k=e.target.dataset.x;if(!k)return;db.prefs.x={...db.prefs.x,[k]:e.target.checked};if(k==='callout')$('coSet').hidden=!e.target.checked;
   if(k==='miles'&&e.target.checked)store.set(ROLL,String(T));
   save();render();renderBell();});
+['pCoName','pCoNum','pShift'].forEach(id=>$(id).addEventListener('input',e=>{db.prefs[{pCoName:'coName',pCoNum:'coNum',pShift:'shift'}[id]]=e.target.value.trim();save();render()}));
 $('pText').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('text',b.dataset.v)});
 $('hideList').addEventListener('change',e=>{const k=e.target.dataset.h;if(!k)return;db.prefs.hide={...db.prefs.hide,[k]:!e.target.checked};save();applyPrefs()});
 $('pMon').addEventListener('change',e=>{db.prefs.mon=e.target.checked;save();if(curView==='cal')renderCal()});

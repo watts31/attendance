@@ -289,6 +289,25 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .disc{font-size:13.5px;line-height:1.55;color:var(--mute)}
 .disc p{margin:0 0 10px}.disc b{color:var(--ink);font-weight:600}
 #discSheet .panel{max-height:86vh}
+/* what-if v2 */
+.wl{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 6px;text-transform:none}
+.wpills{display:flex;flex-wrap:wrap;gap:6px}
+.wpills button{height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card2);font-size:14px}
+.wpills button[aria-pressed=true]{background:var(--at);border-color:var(--teal);color:var(--ai);font-weight:600}
+.wwhen{display:flex;gap:8px;align-items:center}.wwhen input{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:15px;min-width:0}
+.wlate{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}.wlate input{width:20px;height:20px;accent-color:var(--teal)}.wlate small{color:var(--mute)}
+.wout{margin-top:16px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.whead{padding:12px 14px;background:var(--card2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600}
+.wtag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.wtag.c{background:var(--at);color:var(--ai)}
+.wtot{padding:14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wtot .from{font-size:22px;color:var(--mute);font-weight:600}.wtot .arr{color:var(--mute)}.wtot .to{font-size:34px;font-weight:800;color:var(--wc)}.wtot .of{color:var(--mute)}
+.wtot .add{margin-left:auto;font-weight:700;color:var(--wc)}
+.wbar{position:relative;height:8px;margin:0 14px 4px;border-radius:99px;background:var(--card2);overflow:hidden}
+.wbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}.wbar .a{background:var(--mute);opacity:.5}.wbar .b{background:var(--wc);opacity:.9}
+.wrow{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.wrow .k{flex:none;width:86px;color:var(--mute);font-size:12px;font-weight:600;padding-top:2px}
+.wrow b{font-weight:600}.wrow .warn{color:var(--amber)}.wrow .bad{color:var(--red)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -527,9 +546,13 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
 <div class="sheet" id="wifSheet">
   <div class="panel" role="dialog" aria-label="What if">
     <div style="display:flex;align-items:center"><h3>What if…?</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
-    <div class="two"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate"></div><div><label class="f">Incident</label><select id="wType" class="wsel"><option value="absence">Absence</option><option value="tardy">Tardy</option><option value="early">Left early</option><option value="early4">Left before 4 hrs</option><option value="ncns">No show</option></select></div></div>
-    <div class="wres" id="wRes"></div>
-    <p class="sub" style="margin:8px 0 0">Just a preview — nothing is saved.</p>
+    <p class="sub" style="margin:-8px 0 12px">See what an incident would do before it happens. Nothing is saved.</p>
+    <span class="wl">What happens</span>
+    <div class="wpills" id="wType"><button data-v="absence" aria-pressed="true">Absence</button><button data-v="tardy">Tardy</button><button data-v="early">Left early</button><button data-v="early4">Left before 4 hrs</button><button data-v="ncns">No show</button></div>
+    <span class="wl">When</span>
+    <div class="wwhen"><div class="wpills" id="wQuick"><button data-d="0" aria-pressed="true">Today</button><button data-d="1">Tomorrow</button></div><input type="date" id="wDate" aria-label="Pick a date"></div>
+    <label class="wlate" id="wLateRow"><input type="checkbox" id="wLate"><span>Called in less than 1 hour before shift <small>+½</small></span></label>
+    <div id="wRes"></div>
   </div>
 </div>
 
@@ -872,19 +895,41 @@ function renderUto(CK){
 }
 const LV=(t,max)=>max===5?(t>=5?['5 points during orientation — separation level','var(--red)']:t>0?[`Orientation — ${ptw(5-t)} before the limit`,'var(--amber)']:['Orientation — clean','#34d399'])
   :t>=10.5?['Separation level','var(--red)']:t>=10?['Final written warning','var(--red)']:t>=8?['Written warning level','var(--red)']:t>=6?['Documented coaching level','var(--amber)']:['Good standing','#34d399'];
+let wTy='absence';
 function renderWhatIf(){
   $('coLink').hidden=!X('callout');if(X('callout')&&$('coSheet').classList.contains('open'))renderCallout();
   $('wifLink').hidden=!X('whatif');if(!X('whatif')||!$('wifSheet').classList.contains('open'))return;
   if(!$('wDate').value)$('wDate').value=todayStr;
-  const d=$('wDate').value,ty=$('wType').value,D=Math.max(T,dn(d));
-  const hyp={id:-9,date:d,type:ty},withE=[...db.entries,hyp];
+  const d=$('wDate').value,n=dn(d),D=Math.max(T,n),late=wTy==='absence'&&$('wLate').checked;
+  $('wType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===wTy));
+  $('wQuick').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',ds(T+ +b.dataset.d)===d));
+  $('wLateRow').hidden=wTy!=='absence';
+  const hyp={id:-9,date:d,type:wTy,...(late?{late:true}:{})},withE=[...db.entries,hyp];
   const b=simulate(db.entries,db.daysOff,D),w=simulate(withE,db.daysOff,D),hi=w.items.find(x=>x.id===-9);
   const st=db.prefs.start?dn(db.prefs.start):null,max=st!==null&&D>=st&&D<st+90?5:10;
-  const [lv,col]=LV(w.total,max);
-  const fb=simulate(db.entries,db.daysOff,D+400).log.find(l=>l.day>D),fw=simulate(withE,db.daysOff,D+400).log.find(l=>l.day>D);
-  const nx=x=>x?`${short(x.day)} (−${num(x.pts)})`:'none';
-  $('wRes').style.setProperty('--wc',col);
-  $('wRes').innerHTML=`Adds <b>+${num(hi.pts)}</b>${hi.hv?` · ${esc(hi.hvWhy)} ×2`:''}${hi.consec?' · consecutive':''}<br>You\u2019d be at <b>${num(w.total)}</b> / ${max}${D>T?` on ${esc(short(D))}`:''} — <span class="lv">${esc(lv)}</span><br>Next roll-off: ${esc(nx(fb))}${(fb&&fw&&fb.day===fw.day)||(!fb&&!fw)?' (no change)':` → <b>${esc(nx(fw))}</b>`}`;
+  const [lvB]=LV(b.total,max),[lv,col]=LV(w.total,max);
+  const futB=simulate(db.entries,db.daysOff,D+400),futW=simulate(withE,db.daysOff,D+400);
+  const fb=futB.log.find(l=>l.day>D),fw=futW.log.find(l=>l.day>D);
+  const own=futW.items.find(x=>x.id===-9),ownOff=own&&own.events.length?own.events[own.events.length-1]:null;
+  const nextStep=max===5?5:[6,8,10,10.5].find(v=>v>w.total);
+  const stepName={6:'Documented coaching',8:'Written warning',10:'Final written warning',10.5:'Separation',5:'the 5-point orientation limit'}[nextStep];
+  const tags=[];if(hi.hv)tags.push(`<span class="wtag">${esc(hi.hvWhy)} ×2</span>`);if(hi.consec)tags.push('<span class="wtag c">Consecutive day ½</span>');if(late)tags.push('<span class="wtag">Late call +½</span>');
+  if(wTy==='ncns')tags.push('<span class="wtag" style="color:var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)">Stays 12 months</span>');
+  const dup=db.entries.some(e=>e.date===d&&e.type===wTy);
+  const crossed=lvB!==lv;
+  const rows=[];
+  rows.push(['Standing',`<b style="color:${col}">${esc(lv)}</b>${crossed?` <span class="${col==='var(--red)'?'bad':'warn'}">(from ${esc(lvB)})</span>`:''}${nextStep&&w.total<nextStep?`<br>${ptw(nextStep-w.total)} until ${esc(stepName)}`:''}`]);
+  if(max===10&&wTy==='ncns'&&w.active.filter(a=>a.type==='ncns').length>=2)rows.push(['Warning','<span class="bad">This would be a 2nd no-show within 12 months — grounds for separation.</span>']);
+  if(max===5&&wTy==='ncns')rows.push(['Warning','<span class="bad">A no-show during orientation is grounds for separation.</span>']);
+  rows.push(['Roll-off clock',!fb&&!fw?'Nothing scheduled to come off.':(fb&&fw&&fb.day===fw.day)?`No change — still ${esc(short(fb.day))}.`
+    :`Your 60-day count restarts on ${esc(short(n))}. Next roll-off moves <b>${fb?esc(short(fb.day)):'—'} → ${fw?esc(short(fw.day)):'—'}</b>${fb&&fw?` (${fw.day-fb.day>0?'+':''}${fw.day-fb.day} day${Math.abs(fw.day-fb.day)===1?'':'s'} later)`:''}.`]);
+  rows.push(['This point',ownOff&&ownOff.why==='12-month'?`Stays until <b>${esc(short(ownOff.day))}</b> (12-month anniversary).`:ownOff?`Would come off around <b>${esc(short(ownOff.day))}</b>${ownOff.why==='60-day'?' if you stay clean':' (12-month anniversary)'}, and no later than ${esc(short(plusYear(n)))}.`:`Stays until ${esc(short(plusYear(n)))} (12-month anniversary).`]);
+  if(n>T)rows.push(['Note',`Totals are as of ${esc(short(n))}, counting roll-offs between now and then.`]);
+  $('wRes').innerHTML=dup?`<div class="wout"><div class="wrow" style="border:0">You already have a ${esc(TYPES[wTy].name.toLowerCase())} logged on ${esc(short(n))}.</div></div>`
+   :`<div class="wout" style="--wc:${col}"><div class="whead">${esc(TYPES[wTy].name)} · ${esc(fmt(n,{weekday:'short',month:'short',day:'numeric'}))} ${tags.join('')}</div>
+    <div class="wtot"><span class="from">${num(b.total)}</span><span class="arr">→</span><span class="to">${num(w.total)}</span><span class="of">/ ${max} pts</span><span class="add">+${num(hi.pts)}</span></div>
+    <div class="wbar"><i class="b" style="width:${Math.min(100,w.total/max*100)}%"></i><i class="a" style="width:${Math.min(100,b.total/max*100)}%"></i></div>
+    ${rows.map(([k,v])=>`<div class="wrow"><span class="k">${k}</span><span>${v}</span></div>`).join('')}</div>`;
 }
 const PHONE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
 let coOff=0,coAsk=false;
@@ -916,8 +961,11 @@ $('coBody').addEventListener('click',e=>{const b=e.target.closest('[data-co]');i
   else if(a==='no'){coAsk=false;renderCallout()}
   else if(a==='go'){setTimeout(()=>{coAsk=false;renderCallout()},500)}
   else if(a==='log'){$('coSheet').classList.remove('open');showView('points');$('date').value=ds(T+coOff);$('date').max=ds(T+1);qSel='absence';render();setTimeout(()=>$('qBar').scrollIntoView({block:'center'}),50)}});
-$('wifLink').onclick=()=>{$('wDate').value=$('date').value||todayStr;$('wifSheet').classList.add('open');renderWhatIf()};
-$('wDate').addEventListener('input',renderWhatIf);$('wType').addEventListener('change',renderWhatIf);
+$('wifLink').onclick=()=>{$('wDate').value=$('date').value||todayStr;$('wLate').checked=false;$('wifSheet').classList.add('open');renderWhatIf()};
+$('wDate').addEventListener('input',renderWhatIf);
+$('wType').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){wTy=b.dataset.v;renderWhatIf()}});
+$('wQuick').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){$('wDate').value=ds(T+ +b.dataset.d);renderWhatIf()}});
+$('wLate').addEventListener('change',renderWhatIf);
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;
   let d=fmt(i.day)+(i.hv?` · ${i.hvWhy}`:'');

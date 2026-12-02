@@ -242,6 +242,8 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .pills.st button[aria-pressed=true][data-v=no]{background:color-mix(in srgb,var(--red) 18%,var(--card2));border-color:var(--red);color:var(--red)}
 .fact{display:flex;align-items:center;gap:8px}
 .fact .sp{flex:1}
+.delbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--red) 55%,var(--line));background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--red);font-size:13px;font-weight:600}
+.delbtn svg{width:15px;height:15px}
 .fact .lnk{height:40px;padding:0 6px;border:0;background:none;color:var(--red);font-weight:600;font-size:14px}
 .fact .ghost{min-height:40px;padding:0 14px;font-size:14px}
 .fact .primary{height:40px;padding:0 18px;font-size:15px}
@@ -1033,7 +1035,7 @@ function syncFm(){const v=id=>$(id)?$(id).value:undefined;
 function pills(id,opts,val,cls=''){return `<div class="pills ${cls}" id="${id}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${val===k}">${l}</button>`).join('')}</div>`}
 function formHTML(){
   const k=fm.kind,key=k==='off'?fm.cat:k,ed=dsMode==='edit',rec=k==='meeting'&&ed&&fm.rep;
-  let f=`<div class="dform" style="--k:${CK_[key]}"><div class="fh"><i></i>${ed?'Edit':'New'} ${k==='off'?'time off':k}</div>`;
+  let f=`<div class="dform" style="--k:${CK_[key]}"><div class="fh"><i></i><span style="flex:1">${ed?'Edit':'New'} ${k==='off'?'time off':k}</span>${ed&&!delAsk?`<button class="delbtn" data-act="del"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg>Delete</button>`:''}</div>`;
   if(k==='off'){
     f+=`<div><span class="lab">Type</span>${pills('fmCat',[['pto','PTO'],['uto','UTO']],fm.cat)}</div>
       <div class="two"><div><label for="fmDate">From</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div><div><label for="fmEnd">Through (optional)</label><input type="date" id="fmEnd" value="${esc(fm.end)}" min="${esc(fm.date)}"></div></div>
@@ -1047,7 +1049,7 @@ function formHTML(){
   }
   f+=`<div class="fmsg" id="fmMsg"></div>`;
   if(delAsk)f+=`<div class="delc">${rec?`Delete:<button data-act="skip">Just ${esc(short(calDay))}</button><button class="del" data-act="delall">Whole series</button>`:`Delete this?<button class="del" data-act="delall">Delete</button>`}<button data-act="nodel">Keep</button></div>`;
-  else f+=`<div class="fact">${ed?'<button class="lnk" data-act="del">Delete</button>':''}<span class="sp"></span><button class="ghost" data-act="cancel">Cancel</button><button class="primary" data-act="save">${ed?'Save':'Add'}</button></div>`;
+  else f+=`<div class="fact"><span class="sp"></span><button class="ghost" data-act="cancel">Cancel</button><button class="primary" data-act="save">${ed?'Save':'Add'}</button></div>`;
   return f+'</div>';
 }
 function renderDay(){

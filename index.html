@@ -252,6 +252,16 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .delc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .delc button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}.delc .del{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 [hidden]{display:none!important}
+/* extras */
+.wsel{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;color:var(--ink)}
+.wres{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border-left:4px solid var(--wc,var(--teal));font-size:14px;line-height:1.5}
+.wres b{font-size:18px}.wres .lv{color:var(--wc);font-weight:600}
+.item .d i{display:block;font-style:normal;color:var(--ink);opacity:.85;margin-top:2px}
+.item [data-note]{cursor:pointer}
+.noted{grid-column:1/-1;display:grid;gap:8px;padding:4px 10px 4px 0}
+.noted textarea{min-height:64px;font-family:inherit;font-size:15px}
+.noted .btns{justify-content:flex-end}.noted .btns button{height:38px;padding:0 14px}
+.bnote+.bnote{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -374,6 +384,15 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
+  <div id="wifSec" hidden>
+  <h2>What if?</h2>
+  <section class="card">
+    <div class="two"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate"></div><div><label class="f">Incident</label><select id="wType" class="wsel"><option value="absence">Absence</option><option value="tardy">Tardy</option><option value="early">Left early</option><option value="early4">Left before 4 hrs</option><option value="ncns">No show</option></select></div></div>
+    <div class="wres" id="wRes"></div>
+    <p class="sub" style="margin:8px 0 0">Just a preview — nothing is saved.</p>
+  </section>
+  </div>
+
   <h2>Record</h2>
   <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
   <div class="tabs" role="tablist" id="tabs">
@@ -476,6 +495,9 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
     <h4>Surveillance perks</h4>
     <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
+    <h4>Extras</h4>
+    <p class="sub" style="margin:0 0 8px">All off until you turn them on.</p>
+    <div id="xList"></div>
     <h4>Calendar</h4>
     <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
     <h4>Appearance</h4>
@@ -622,9 +644,11 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',forest:'#15803d',lime:'#a3e635',gold:'#facc15',bronze:'#b45309',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},...(db.prefs||{})};
 if(!Array.isArray(db.uto))db.uto=[];
 if(!Array.isArray(db.cal))db.cal=[];
+if(!db.prefs.x||typeof db.prefs.x!=='object')db.prefs.x={};
+const X=k=>!!db.prefs.x[k];
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -653,7 +677,7 @@ const ptw=p=>num(p)+(p===1?' pt':' pts');
 const dateLine=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const setHello=()=>{$('today').textContent=db.prefs.name?`Hi, ${db.prefs.name} · ${now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`:dateLine};setHello();
 
-let qSel=null,tab='active',confirmId=null,undoFn=null,toastT;
+let noteId=null,qSel=null,tab='active',confirmId=null,undoFn=null,toastT;
 $('date').value=todayStr;$('date').max=todayStr;$('perkDate').value=todayStr;
 const nextId=()=>Math.max(0,...db.entries.map(x=>x.id))+1;
 const sel=()=>$('date').value||todayStr;
@@ -696,8 +720,9 @@ function render(){
   if(s.lastInc!==null){$('clean').textContent=T-s.lastInc;$('cleanSub').textContent='since '+short(s.lastInc)}
   else{$('clean').textContent='—';$('cleanSub').textContent='no incidents'}
   const nx=f.log.find(l=>l.day>T);
-  if(nx){$('next').textContent='−'+num(nx.pts);$('nextSub').textContent=`${short(nx.day)} · ${short(nx.item.day)} ${nx.why==='60-day'?'(60 clean days)':'(12 months)'}`}
+  if(nx){$('next').textContent='−'+num(nx.pts);$('nextSub').textContent=`${short(nx.day)}${X('miles')?` · in ${nx.day-T} day${nx.day-T===1?'':'s'}`:''} · ${short(nx.item.day)} ${nx.why==='60-day'?'(60 clean days)':'(12 months)'}`}
   else{$('next').textContent='—';$('nextSub').textContent='nothing on record'}
+  if(typeof renderWhatIf==='function')renderWhatIf();
   // quick-add hint
   const pa=preview({date:sel(),type:'absence'});
   $('qAbs').textContent=pa.consec?'½ pt · consecutive':'1 pt';
@@ -750,6 +775,22 @@ function renderUto(CK){
     const range=u.n===1?fmt(st,{weekday:'long',month:'short',day:'numeric',year:'numeric'}):`${fmt(st,o)} – ${fmt(en,o)}, ${fmt(en,{year:'numeric'})}`;
     return `<div class="item"><span class="dot"></span><div><div class="t">UTO #${used-k}</div><div class="d">${esc(range)}</div></div><div class="pts">${u.n} day${u.n>1?'s':''}</div><button class="x" data-uto="${esc(u.d)}" aria-label="Remove">✕</button></div>`}).join('');
 }
+const LV=(t,max)=>max===5?(t>=5?['5 points during orientation — separation level','var(--red)']:t>0?[`Orientation — ${ptw(5-t)} before the limit`,'var(--amber)']:['Orientation — clean','#34d399'])
+  :t>=10.5?['Separation level','var(--red)']:t>=10?['Final written warning','var(--red)']:t>=8?['Written warning level','var(--red)']:t>=6?['Documented coaching level','var(--amber)']:['Good standing','#34d399'];
+function renderWhatIf(){
+  $('wifSec').hidden=!X('whatif');if(!X('whatif'))return;
+  if(!$('wDate').value)$('wDate').value=todayStr;
+  const d=$('wDate').value,ty=$('wType').value,D=Math.max(T,dn(d));
+  const hyp={id:-9,date:d,type:ty},withE=[...db.entries,hyp];
+  const b=simulate(db.entries,db.daysOff,D),w=simulate(withE,db.daysOff,D),hi=w.items.find(x=>x.id===-9);
+  const st=db.prefs.start?dn(db.prefs.start):null,max=st!==null&&D>=st&&D<st+90?5:10;
+  const [lv,col]=LV(w.total,max);
+  const fb=simulate(db.entries,db.daysOff,D+400).log.find(l=>l.day>D),fw=simulate(withE,db.daysOff,D+400).log.find(l=>l.day>D);
+  const nx=x=>x?`${short(x.day)} (−${num(x.pts)})`:'none';
+  $('wRes').style.setProperty('--wc',col);
+  $('wRes').innerHTML=`Adds <b>+${num(hi.pts)}</b>${hi.hv?` · ${esc(hi.hvWhy)} ×2`:''}${hi.consec?' · consecutive':''}<br>You\u2019d be at <b>${num(w.total)}</b> / ${max}${D>T?` on ${esc(short(D))}`:''} — <span class="lv">${esc(lv)}</span><br>Next roll-off: ${esc(nx(fb))}${(fb&&fw&&fb.day===fw.day)||(!fb&&!fw)?' (no change)':` → <b>${esc(nx(fw))}</b>`}`;
+}
+$('wDate').addEventListener('input',renderWhatIf);$('wType').addEventListener('change',renderWhatIf);
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;
   let d=fmt(i.day)+(i.hv?` · ${i.hvWhy}`:'');
@@ -757,8 +798,9 @@ function rowHTML(i){
   else if(off){const ev=i.events[i.events.length-1];d+=` · off ${short(ev.day)} (${ev.why==='60-day'?'60 clean days':'12 months'})`}
   else{d+=` · off by ${short(plusYear(i.day))}`;if(i.type==='ncns')d+=' (no-shows stay 12 months)';if(partial)d+=` · ${num(i.pts-i.left)} removed`}
   const pts=off?`<s>+${num(i.pts)}</s>`:partial?`<s>+${num(i.pts)}</s>+${num(i.left)}`:`+${num(i.pts)}`;
+  const noteOn=X('notes'),note=noteOn&&i.note?`<i>${esc(i.note)}</i>`:'',ed=noteOn&&noteId===i.id?`<div class="noted"><textarea id="noteTa" maxlength="200" placeholder="e.g. Doctor's note turned in">${esc(i.note||'')}</textarea><div class="btns"><button class="ghost" data-ncancel>Cancel</button><button class="primary" data-nsave="${i.id}">Save note</button></div></div>`:'';
   const conf=confirmId===i.id?`<div class="confirm">Delete this entry?<button data-no>Cancel</button><button class="del" data-yes="${i.id}">Delete</button></div>`:'';
-  return `<div class="item ${off?'off':''}" style="--c:${t.c}"><span class="dot"></span><div><div class="t">${esc(labelOf(i))}</div><div class="d">${esc(d)}</div></div><div class="pts">${pts}</div><button class="x" data-del="${i.id}" aria-label="Delete">✕</button>${conf}</div>`;
+  return `<div class="item ${off?'off':''}" style="--c:${t.c}"><span class="dot"></span><div ${noteOn?`data-note="${i.id}" title="Tap to add a note"`:''}><div class="t">${esc(labelOf(i))}</div><div class="d">${esc(d)}${note}</div></div><div class="pts">${pts}</div><button class="x" data-del="${i.id}" aria-label="Delete">✕</button>${conf}${ed}</div>`;
 }
 function dupes(){
   const seen=new Map(),extra=[];
@@ -805,6 +847,10 @@ $('utoLog').addEventListener('click',e=>{const b=e.target.closest('[data-uto]');
 $('perkLog').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;render()});
 $('list').addEventListener('click',e=>{
+  const nt=e.target.closest('[data-note]'),ns=e.target.closest('[data-nsave]'),nc=e.target.closest('[data-ncancel]');
+  if(ns){const it=db.entries.find(x=>x.id===+ns.dataset.nsave),v=$('noteTa').value.trim();if(it){if(v)it.note=v;else delete it.note;save()}noteId=null;render();toast(v?'Note saved':'Note removed');return}
+  if(nc){noteId=null;render();return}
+  if(nt&&!e.target.closest('.noted')){noteId=noteId===+nt.dataset.note?null:+nt.dataset.note;confirmId=null;render();if(noteId)setTimeout(()=>$('noteTa')&&$('noteTa').focus(),0);return}
   const del=e.target.closest('[data-del]'),yes=e.target.closest('[data-yes]'),no=e.target.closest('[data-no]');
   if(del){confirmId=+del.dataset.del;render()}
   else if(no){confirmId=null;render()}
@@ -838,11 +884,16 @@ $('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
-function renderPrefs(){
+const XOPTS=[['whatif','What-if calculator','Preview your points before logging anything'],['miles','Roll-off countdown','Days until the next point comes off, and a note when one does'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
+function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
+function renderPrefs(){renderX();
   const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pCal').checked=!!p.cal;$('pStart').value=p.start||'';$('pStart').max=todayStr;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
+$('xList').addEventListener('change',e=>{const k=e.target.dataset.x;if(!k)return;db.prefs.x={...db.prefs.x,[k]:e.target.checked};
+  if(k==='miles'&&e.target.checked)store.set(ROLL,String(T));
+  save();render();renderBell();});
 $('pUto').addEventListener('change',e=>setPref('uto',e.target.checked));
 $('pCal').addEventListener('change',e=>{setPref('cal',e.target.checked);syncTabs()});
 $('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render();renderAnniv()});
@@ -891,21 +942,44 @@ function bkState(){
   const has=db.entries.length||db.perks.length||(db.cal||[]).length||(db.uto||[]).length;
   return {lb,due:!!has&&!(lb&&lb.date.slice(0,7)===ym)&&store.get(BKDIS)!==ym};
 }
-function showBkRem(){
-  const {lb,due}=bkState();$('bellDot').hidden=!due;
-  $('bell').setAttribute('aria-label',due?'Notifications: backup due':'Notifications');
+const ROLL='attendance.lastRoll',FUDIS='attendance.fuDismiss',HVDIS='attendance.hvDismiss';
+const getArr=k=>{try{return JSON.parse(store.get(k))||[]}catch(e){return []}};
+function notices(){
+  const out=[],{lb,due}=bkState();
+  if(due)out.push({k:'bk',t:'Monthly backup',p:`${lb?`Last one was ${esc(short(dn(lb.date)))}. `:''}Tap Download, then copy the file to Google Drive or email it to yourself, so it’s safe if your phone is lost or damaged.`,b:[['later','Next month'],['dl','Download']]});
+  if(X('heads')){const dis=getArr(HVDIS);
+    for(let n=T;n<=T+7;n++){const nm=hvName(n);if(!nm)continue;const key=nm+'|'+new Date(n*DAY).getUTCFullYear();if(dis.includes(key))continue;
+      let e=n;while(hvName(e+1)===nm)e++;let s0=n;while(hvName(s0-1)===nm)s0--;
+      out.push({k:'hv:'+key,t:`${nm} ${n===T?'is today':'is coming up'}`,p:`Points are doubled ${s0===e?`on ${esc(fmt(s0,{weekday:'short',month:'short',day:'numeric'}))}`:`${esc(fmt(s0,{weekday:'short',month:'short',day:'numeric'}))} – ${esc(fmt(e,{weekday:'short',month:'short',day:'numeric'}))}`}.`,b:[['hvok:'+key,'Got it']]});break}}
+  if(X('follow')&&db.prefs.cal){const dis=getArr(FUDIS);
+    for(const it of db.cal)if(it.kind==='off'&&it.status==='sub'&&it.id>1e12&&!dis.includes(it.id)){const made=Math.floor(it.id/DAY);if(T-made<7)continue;
+      out.push({k:'fu:'+it.id,t:`${it.cat==='uto'?'UTO':'PTO'} request still Submitted`,p:`${esc(fmt(dn(it.date),{month:'short',day:'numeric'}))}${it.end?` – ${esc(fmt(dn(it.end),{month:'short',day:'numeric'}))}`:''} was requested ${T-made} days ago. Approved yet?`,b:[['funo:'+it.id,'Dismiss'],['fuok:'+it.id,'Mark approved']]})}}
+  return out;
+}
+function renderBell(){
+  const ns=notices(),{lb}=bkState();$('bellDot').hidden=!ns.length;
+  $('bell').setAttribute('aria-label',ns.length?`Notifications: ${ns.length}`:'Notifications');
   if($('bellPop').hidden)return;
-  $('bellPop').innerHTML=due
-    ?`<b>Monthly backup</b><p>${lb?`Last one was ${esc(short(dn(lb.date)))}. `:''}Tap Download, then copy the file to Google Drive or email it to yourself, so it’s safe if your phone is lost or damaged.</p><div class="row"><button class="later" data-b="later">Next month</button><button class="go" data-b="dl">Download</button></div>`
+  $('bellPop').innerHTML=ns.length?ns.map(n=>`<div class="bnote"><b>${esc(n.t)}</b><p>${n.p}</p><div class="row">${n.b.map(([a,l],i)=>`<button class="${i===n.b.length-1&&n.b.length>1||a==='dl'?'go':'later'}" data-b="${esc(a)}">${l}</button>`).join('')}</div></div>`).join('')
     :`<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>You’re all caught up</b><p>${lb?`Last backup ${esc(fmt(dn(lb.date)))}.`:'No backups yet.'} Keep a copy in Google Drive or your email in case your phone is lost or damaged.</p></div></div><div class="row"><button class="later" data-b="dl">Back up now</button></div>`;
 }
+const showBkRem=renderBell;
 const closeBell=()=>{$('bellPop').hidden=true;$('bell').setAttribute('aria-expanded','false')};
-$('bell').onclick=e=>{e.stopPropagation();const open=$('bellPop').hidden;$('bellPop').hidden=!open;$('bell').setAttribute('aria-expanded',String(open));showBkRem()};
-$('bellPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-b]');if(!b)return;
-  if(b.dataset.b==='dl'){doBackup();closeBell();toast('Saved to Downloads. Copy it to Google Drive or email it to yourself so it’s safe if your phone isn’t.')}
-  else{store.set(BKDIS,ym);closeBell();showBkRem()}});
+$('bell').onclick=e=>{e.stopPropagation();const open=$('bellPop').hidden;$('bellPop').hidden=!open;$('bell').setAttribute('aria-expanded',String(open));renderBell()};
+$('bellPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-b]');if(!b)return;const a=b.dataset.b;
+  if(a==='dl'){doBackup();closeBell();toast('Saved to Downloads. Copy it to Google Drive or email it to yourself so it’s safe if your phone isn’t.');return}
+  if(a==='later')store.set(BKDIS,ym);
+  else if(a.startsWith('hvok:'))store.set(HVDIS,JSON.stringify([...getArr(HVDIS),a.slice(5)]));
+  else if(a.startsWith('funo:'))store.set(FUDIS,JSON.stringify([...getArr(FUDIS),+a.slice(5)]));
+  else if(a.startsWith('fuok:')){const it=db.cal.find(x=>x.id===+a.slice(5));if(it){it.status='ok';save();if(curView==='cal')renderCal();toast('Marked approved')}}
+  renderBell();if(!notices().length)closeBell();});
 document.addEventListener('click',e=>{if(!$('bellPop').hidden&&!e.target.closest('.bellwrap'))closeBell()});
-showBkRem();
+renderBell();
+// Roll-off note: when a point came off since the app was last opened
+if(X('miles')){const last=+store.get(ROLL)||0,s0=simulate(db.entries,db.daysOff,T);
+  if(last){const hits=s0.log.filter(l=>l.day>last&&l.day<=T);if(hits.length){const h=hits[hits.length-1];
+    setTimeout(()=>toast(`${h.why==='60-day'?'60 clean days':'12 months'} — your ${short(h.item.day)} ${TYPES[h.item.type].name.toLowerCase()} came off. You’re at ${num(s0.total)}.`),600)}}
+  store.set(ROLL,String(T));}
 let pendingBk=null;
 $('bkFile').addEventListener('change',e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -1113,6 +1187,14 @@ $('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--}renderCal()};
 $('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++}renderCal()};
 $('calToday').onclick=()=>{calY=now.getFullYear();calM=now.getMonth();renderCal()};
 curView=store.get(VIEW)||'points';syncTabs();showView(curView);
+function doShortcut(){
+  const h=location.hash;if(h!=='#log-absence'&&h!=='#use-perk')return;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!X('shortcuts'))return;
+  if(h==='#log-absence'){showView('points');$('date').value=todayStr;qSel='absence';render();setTimeout(()=>$('qBar').scrollIntoView({block:'center'}),50)}
+  else{showView('perks');$('perkDate').value=todayStr;render();setTimeout(()=>{$('usePerk').scrollIntoView({block:'center'});$('usePerk').focus()},50)}
+}
+doShortcut();window.addEventListener('hashchange',doShortcut);
 // Import mode: entries are staged (saved, but not counted) until Finish
 const kindOf=x=>x.type==='consec'?'absence':x.type;
 const sameAs=(a,b)=>a.date===b.date&&kindOf(a)===kindOf(b);

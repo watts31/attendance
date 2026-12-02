@@ -669,7 +669,7 @@ db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},.
 if(!Array.isArray(db.uto))db.uto=[];
 if(!Array.isArray(db.cal))db.cal=[];
 if(!db.prefs.x||typeof db.prefs.x!=='object')db.prefs.x={};
-const X=k=>!!db.prefs.x[k];
+const X=k=>k==='miles'||!!db.prefs.x[k];   // roll-off countdown is always on
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -909,7 +909,7 @@ $('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
-const XOPTS=[['whatif','What-if calculator','Preview your points before logging anything'],['miles','Roll-off countdown','Days until the next point comes off, and a note when one does'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
+const XOPTS=[['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
 function renderPrefs(){renderX();
   const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pCal').checked=!!p.cal;$('pStart').value=p.start||'';$('pStart').max=todayStr;

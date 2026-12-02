@@ -176,6 +176,53 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .stand small{display:block;font-size:13px;color:var(--mute);margin-top:2px}.stand small:empty{display:none}
 html[data-theme=light] .stand b{filter:brightness(.7) saturate(1.2)}
 .hero .meter{margin-bottom:6px}
+/* calendar */
+.calcard{padding:14px 12px 12px}
+.calhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.cmonth{flex:1;font-size:18px;font-weight:700;padding-left:4px}
+.cnav{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;color:var(--ink)}
+.cnav svg{width:18px;height:18px}
+.ctoday{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ai);font-size:14px;font-weight:600}
+.cdow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;touch-action:pan-y}
+.cday{position:relative;aspect-ratio:1/1.08;min-height:44px;border-radius:10px;border:1px solid transparent;background:var(--card2);padding:5px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cday.out{background:none;color:var(--mute);opacity:.45}
+.cday.today{border-color:var(--teal)}
+.cday.today .cn{background:var(--teal);color:var(--on);border-radius:99px;min-width:24px;line-height:22px;font-weight:700}
+.cday.off{background:color-mix(in srgb,var(--k) 16%,var(--card2))}
+.cn{display:inline-block;line-height:22px;min-width:24px;text-align:center}
+.cdots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:90%}
+.cdots i{width:7px;height:7px;border-radius:50%;background:var(--k)}
+.cdots i.sub{background:none;box-shadow:inset 0 0 0 1.6px var(--k)}
+.cdots i.no{background:var(--mute);opacity:.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;padding:10px 4px 0;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:50%;background:var(--k)}.legend i.sub{background:none;box-shadow:inset 0 0 0 1.6px var(--mute)}.legend i.ok{background:var(--mute)}
+.ag{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid color-mix(in srgb,var(--teal) 18%,var(--line));border-radius:14px;padding:10px 12px;margin-bottom:8px;text-align:left;width:100%;color:var(--ink)}
+.ag .dd{text-align:center;line-height:1.1}.ag .dd small{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.ag .dd b{font-size:20px}
+.ag .bd{border-left:3px solid var(--k);padding-left:10px}
+.ag .tt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag .ss{font-size:13px;color:var(--mute)}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:4px;vertical-align:1px}
+.chip.sub{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.chip.ok{background:color-mix(in srgb,#34d399 18%,transparent);color:#34d399}
+.chip.no{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+html[data-theme=light] .chip{filter:brightness(.75)}
+.dsi{border:1px solid var(--line);border-left:4px solid var(--k);border-radius:12px;padding:10px 6px 10px 12px;margin-bottom:8px;background:var(--card)}
+.dsi .top{display:flex;align-items:center;gap:8px}.dsi .top div{flex:1}.dsi .tt{font-weight:600}.dsi .ss{font-size:13px;color:var(--mute)}
+.dsi .x{width:40px;height:40px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 6px 2px 0}
+.stat button{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}
+.stat button[aria-pressed=true][data-s=sub]{background:color-mix(in srgb,var(--amber) 22%,var(--card2));border-color:var(--amber)}
+.stat button[aria-pressed=true][data-s=ok]{background:color-mix(in srgb,#34d399 22%,var(--card2));border-color:#34d399}
+.stat button[aria-pressed=true][data-s=no]{background:color-mix(in srgb,var(--red) 22%,var(--card2));border-color:var(--red)}
+.rmrow{display:flex;gap:6px;justify-content:flex-end;align-items:center;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.rmrow button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2)}.rmrow .del{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.fgrid{display:grid;gap:10px;margin-top:12px}
+.fgrid label{font-size:13px;color:var(--mute)}
+.fgrid input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.segs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dsList:empty::before{content:'Nothing on this day yet.';display:block;color:var(--mute);font-size:14px;margin-bottom:6px}
 /* bottom tabs */
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
@@ -307,10 +354,24 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 
   </div>
+  <div id="vCal" hidden>
+    <section class="card calcard">
+      <div class="calhead"><button class="cnav" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="cmonth" id="calTitle"></div>
+        <button class="ctoday" id="calToday">Today</button>
+        <button class="cnav" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      <div class="cdow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="calgrid" id="calGrid"></div>
+      <div class="legend" id="calLegend"></div>
+    </section>
+    <h2>Coming up</h2>
+    <div id="agenda"></div>
+  </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Sections">
   <button data-v="points" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Points</button>
   <button data-v="perks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Perks</button>
+  <button data-v="cal" id="tabCal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
 </nav>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
@@ -342,6 +403,17 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 </div>
 
+<div class="sheet" id="daySheet">
+  <div class="panel" role="dialog" aria-label="Day">
+    <div style="display:flex;align-items:center"><h3 id="dsTitle"></h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div id="dsList"></div>
+    <h4>Add to this day</h4>
+    <div class="segs" id="dsType"><button data-t="off">Time off</button><button data-t="event">Event</button><button data-t="meeting">Meeting</button></div>
+    <div id="dsForm"></div>
+    <div class="add" style="margin-top:12px"><div class="pv" id="dsMsg"></div><button class="primary" id="dsAdd">Add</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="sheet">
   <div class="panel" role="dialog" aria-label="Settings">
     <div style="display:flex;align-items:center"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
@@ -352,6 +424,8 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
     <h4>Surveillance perks</h4>
     <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
+    <h4>Calendar</h4>
+    <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
     <h4>Appearance</h4>
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
@@ -488,8 +562,9 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',forest:'#15803d',lime:'#a3e635',gold:'#facc15',bronze:'#b45309',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,...(db.prefs||{})};
 if(!Array.isArray(db.uto))db.uto=[];
+if(!Array.isArray(db.cal))db.cal=[];
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -704,11 +779,12 @@ const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
 function renderPrefs(){
-  const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pStart').value=p.start||'';$('pStart').max=todayStr;
+  const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pCal').checked=!!p.cal;$('pStart').value=p.start||'';$('pStart').max=todayStr;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
 $('pUto').addEventListener('change',e=>setPref('uto',e.target.checked));
+$('pCal').addEventListener('change',e=>{setPref('cal',e.target.checked);syncTabs()});
 $('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render();renderAnniv()});
 const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
@@ -720,7 +796,7 @@ $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=
 $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   if(Array.isArray(v))v={entries:v.filter(e=>e.type!=='perk').map(({consec,...e})=>e),perks:v.filter(e=>e.type==='perk').map(e=>e.date),daysOff:[]};
   if(!Array.isArray(v.entries)||!v.entries.every(x=>x.date&&TYPES[x.type]))throw 0;
-  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
+  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],cal:Array.isArray(v.cal)?v.cal:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
 // Work anniversary: shows on the day and for the week after; dismissible per year
@@ -748,11 +824,15 @@ function renderAnniv(){
 }
 // Bottom tabs
 const VIEW='attendance.view';
-const ORDER=['points','perks'];let curView='points';
+let ORDER=['points','perks'];let curView='points';
+const VIEWS={points:'vPoints',perks:'vPerks',cal:'vCal'};
+function syncTabs(){ORDER=['points','perks',...(db.prefs.cal?['cal']:[])];$('tabCal').hidden=!db.prefs.cal;if(!ORDER.includes(curView))showView('points');else if(curView==='cal')renderCal()}
 function showView(v,anim){
+  if(!ORDER.includes(v))v='points';
   const dir=ORDER.indexOf(v)-ORDER.indexOf(curView);curView=v;
-  $('vPoints').hidden=v!=='points';$('vPerks').hidden=v!=='perks';
-  if(anim&&dir){const el=$(v==='points'?'vPoints':'vPerks');el.classList.remove('slide-l','slide-r');void el.offsetWidth;el.classList.add(dir>0?'slide-l':'slide-r')}
+  for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;
+  if(v==='cal')renderCal();
+  if(anim&&dir){const el=$(VIEWS[v]);el.classList.remove('slide-l','slide-r');void el.offsetWidth;el.classList.add(dir>0?'slide-l':'slide-r')}
   document.querySelectorAll('#tabbar button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   store.set(VIEW,v);
 }
@@ -761,14 +841,117 @@ $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 {let sx=0,sy=0,st=0,ok=false;
  const wrap=document.querySelector('.wrap');
  wrap.addEventListener('touchstart',e=>{
-   if(e.touches.length!==1||document.querySelector('.sheet.open')||e.target.closest('input,select,textarea,.swatches,.scroll')){ok=false;return}
+   if(e.touches.length!==1||document.querySelector('.sheet.open')||e.target.closest('input,select,textarea,.swatches,.scroll,.calgrid')){ok=false;return}
    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();ok=true},{passive:true});
  wrap.addEventListener('touchend',e=>{
    if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
    if(Date.now()-st>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
    const i=ORDER.indexOf(curView)+(dx<0?1:-1);if(i<0||i>=ORDER.length)return;
    showView(ORDER[i],true);window.scrollTo({top:0})},{passive:true});}
-curView=store.get(VIEW)==='perks'?'perks':'points';showView(curView);
+// ---------------- Calendar
+const CK_={pto:'#60a5fa',uto:'#a78bfa',event:'#fbbf24',meeting:'#34d399'};
+const CN_={pto:'PTO',uto:'UTO',event:'Event',meeting:'Meeting'};
+const ST_={sub:'Submitted',ok:'Approved',no:'Denied'};
+const REP_={'':'Never',w1:'Weekly',w2:'Every 2 weeks',m1:'Monthly'};
+const keyOf=it=>it.kind==='off'?it.cat:it.kind;
+let calY=now.getFullYear(),calM=now.getMonth(),calDay=null,dsType='off',dsF={cat:'pto',status:'sub',rep:'w2'},rmId=null;
+function occurs(it,n){
+  const s0=dn(it.date);
+  if(it.kind==='off')return n>=s0&&n<=(it.end?dn(it.end):s0);
+  if(n<s0||(it.skip||[]).includes(ds(n)))return false;
+  if(it.rep==='w1')return (n-s0)%7===0;
+  if(it.rep==='w2')return (n-s0)%14===0;
+  if(it.rep==='m1')return new Date(n*DAY).getUTCDate()===new Date(s0*DAY).getUTCDate();
+  return n===s0;
+}
+const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
+const itemsOn=n=>db.cal.filter(it=>occurs(it,n)).sort((a,b)=>(a.kind==='off'?-1:0)-(b.kind==='off'?-1:0)||(a.time||'99').localeCompare(b.time||'99'));
+const titleOf=it=>it.kind==='off'?`${CN_[it.cat]} request`:(it.title||CN_[it.kind]);
+function subOf(it,n){
+  const p=[];
+  if(it.kind==='off')p.push(it.end&&it.end!==it.date?`${short(dn(it.date))} – ${short(dn(it.end))} · ${dn(it.end)-dn(it.date)+1} days`:'1 day');
+  if(it.time)p.push(t12(it.time));
+  if(it.kind==='meeting'&&it.rep)p.push(REP_[it.rep]);
+  return p.join(' · ');
+}
+function renderCal(){
+  const first=Math.round(Date.UTC(calY,calM,1)/DAY),start=first-wd(first);
+  $('calTitle').textContent=new Date(Date.UTC(calY,calM,1)).toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'});
+  let h='';
+  for(let i=0;i<42;i++){
+    const n=start+i,d=new Date(n*DAY),inM=d.getUTCMonth()===calM;
+    if(i===35&&!inM)break;
+    const its=itemsOn(n),off=its.find(x=>x.kind==='off'&&x.status!=='no');
+    const dots=its.slice(0,4).map(x=>`<i class="${x.kind==='off'?(x.status==='ok'?'':x.status):''}" style="--k:${CK_[keyOf(x)]}"></i>`).join('');
+    h+=`<button class="cday${inM?'':' out'}${n===T?' today':''}${off?' off':''}" ${off?`style="--k:${CK_[off.cat]}"`:''} data-n="${n}" aria-label="${esc(fmt(n,{weekday:'long',month:'long',day:'numeric'}))}${its.length?`, ${its.length} item${its.length>1?'s':''}`:''}"><span class="cn">${d.getUTCDate()}</span><span class="cdots">${dots}</span></button>`;
+  }
+  $('calGrid').innerHTML=h;
+  $('calLegend').innerHTML=['pto','uto','event','meeting'].map(k=>`<span><i style="--k:${CK_[k]}"></i>${CN_[k]==='Event'?'Event':CN_[k]}</span>`).join('')+'<span><i class="sub"></i>Submitted</span><span><i class="ok"></i>Approved</span>';
+  // agenda: next 60 days
+  const rows=[];
+  for(let n=T;n<T+60&&rows.length<12;n++)for(const it of itemsOn(n)){if(it.kind==='off'&&n!==Math.max(T,dn(it.date)))continue;rows.push([n,it]);if(rows.length>=12)break}
+  $('agenda').innerHTML=rows.length?rows.map(([n,it])=>`<button class="ag" data-n="${n}"><div class="dd"><small>${esc(fmt(n,{weekday:'short'}))}</small><b>${new Date(n*DAY).getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></div><div class="bd" style="--k:${CK_[keyOf(it)]}"><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n))||esc(CN_[keyOf(it)])}</div></div></button>`).join('')
+    :'<div class="empty">Nothing in the next 60 days. Tap a day to add time off, an event or a meeting.</div>';
+}
+function openDay(n){calDay=n;rmId=null;$('dsMsg').textContent='';renderDay();$('daySheet').classList.add('open')}
+function renderDay(){
+  const n=calDay;$('dsTitle').textContent=fmt(n,{weekday:'long',month:'long',day:'numeric'});
+  $('dsList').innerHTML=itemsOn(n).map(it=>{
+    const rec=it.kind==='meeting'&&it.rep;
+    const rm=rmId===it.id?`<div class="rmrow">${rec?'Remove:<button data-skip="'+it.id+'">Just this day</button><button class="del" data-delall="'+it.id+'">Whole series</button>':'Remove this?<button data-rmno>Cancel</button><button class="del" data-delall="'+it.id+'">Remove</button>'}${rec?'<button data-rmno>Cancel</button>':''}</div>`:'';
+    const stat=it.kind==='off'?`<div class="stat">${Object.entries(ST_).map(([k,l])=>`<button data-s="${k}" data-id="${it.id}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div>`:'';
+    return `<div class="dsi" style="--k:${CK_[keyOf(it)]}"><div class="top"><div><div class="tt">${esc(titleOf(it))}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div><button class="x" data-rm="${it.id}" aria-label="Remove">✕</button></div>${stat}${rm}</div>`;
+  }).join('');
+  $('dsType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===dsType));
+  const dstr=ds(n);let f='';
+  if(dsType==='off'){
+    f=`<div class="segs" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="fCat"><button data-c="pto" aria-pressed="${dsF.cat==='pto'}">PTO</button><button data-c="uto" aria-pressed="${dsF.cat==='uto'}">UTO</button></div>
+      <div class="fgrid"><div><label for="fEnd">Through (optional, for more than one day)</label><input type="date" id="fEnd" min="${dstr}"></div>
+      <div><label>Status</label><div class="stat" id="fStat" style="margin-right:0">${Object.entries(ST_).map(([k,l])=>`<button data-s="${k}" aria-pressed="${dsF.status===k}">${l}</button>`).join('')}</div></div></div>`;
+  }else{
+    f=`<div class="fgrid"><div><label for="fTitle">Title</label><input id="fTitle" maxlength="40" placeholder="${dsType==='meeting'?'Tech meeting':'Department event'}"></div>
+      <div><label for="fTime">Time (optional)</label><input type="time" id="fTime"></div>
+      ${dsType==='meeting'?`<div><label>Repeats</label><div class="segs four" id="fRep">${Object.entries(REP_).map(([k,l])=>`<button data-r="${k}" aria-pressed="${dsF.rep===k}">${l==='Every 2 weeks'?'2 weeks':l}</button>`).join('')}</div></div>`:''}</div>`;
+  }
+  $('dsForm').innerHTML=f;
+}
+$('calGrid').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)openDay(+b.dataset.n)});
+$('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)openDay(+b.dataset.n)});
+$('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--}renderCal()};
+$('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++}renderCal()};
+$('calToday').onclick=()=>{calY=now.getFullYear();calM=now.getMonth();renderCal()};
+{let sx=0,sy=0,ok=false;const g=$('calGrid');
+ g.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;ok=true},{passive:true});
+ g.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.6)return;(dx<0?$('calNext'):$('calPrev')).click()},{passive:true});}
+$('dsType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){dsType=b.dataset.t;$('dsMsg').textContent='';renderDay()}});
+$('dsForm').addEventListener('click',e=>{
+  const c=e.target.closest('[data-c]'),st=e.target.closest('#fStat [data-s]'),r=e.target.closest('[data-r]');
+  if(c){dsF.cat=c.dataset.c;$('fCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===c))}
+  if(st){dsF.status=st.dataset.s;$('fStat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===st))}
+  if(r){dsF.rep=r.dataset.r;$('fRep').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===r))}
+});
+$('dsAdd').onclick=()=>{
+  const id=Math.max(Date.now(),...db.cal.map(x=>x.id+1)),d=ds(calDay);let it;
+  if(dsType==='off'){const end=$('fEnd').value;if(end&&end<d){$('dsMsg').textContent='End date is before the start.';return}
+    if(db.cal.some(x=>x.kind==='off'&&x.cat===dsF.cat&&occurs(x,calDay))){$('dsMsg').textContent=`${CN_[dsF.cat]} is already on this day.`;return}
+    it={id,kind:'off',cat:dsF.cat,date:d,...(end&&end!==d?{end}:{}),status:dsF.status};}
+  else{const title=$('fTitle').value.trim()||(dsType==='meeting'?'Tech meeting':'Department event'),time=$('fTime').value;
+    it={id,kind:dsType,date:d,title,...(time?{time}:{}),...(dsType==='meeting'&&dsF.rep?{rep:dsF.rep}:{})};}
+  db.cal.push(it);save();renderDay();renderCal();
+  $('dsMsg').textContent='✓ Added';
+  toast(`${titleOf(it)} · ${short(calDay)}`,()=>{db.cal=db.cal.filter(x=>x!==it);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
+};
+$('dsList').addEventListener('click',e=>{
+  const t=e.target,g=s=>t.closest(s),find=id=>db.cal.find(x=>x.id===+id);
+  if(g('[data-rm]')){rmId=+g('[data-rm]').dataset.rm;renderDay();return}
+  if(g('[data-rmno]')){rmId=null;renderDay();return}
+  if(g('[data-s][data-id]')){const b=g('[data-s][data-id]'),it=find(b.dataset.id);if(it){it.status=b.dataset.s;save();renderDay();renderCal()}return}
+  if(g('[data-skip]')){const it=find(g('[data-skip]').dataset.skip);if(it){const day=ds(calDay);it.skip=[...(it.skip||[]),day];save();rmId=null;renderDay();renderCal();
+    toast('Removed this day',()=>{it.skip=it.skip.filter(x=>x!==day);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}return}
+  if(g('[data-delall]')){const it=find(g('[data-delall]').dataset.delall);if(it){db.cal=db.cal.filter(x=>x!==it);save();rmId=null;renderDay();renderCal();
+    toast('Removed',()=>{db.cal.push(it);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}return}
+});
+curView=store.get(VIEW)||'points';syncTabs();showView(curView);
 // Import mode: entries are staged (saved, but not counted) until Finish
 const kindOf=x=>x.type==='consec'?'absence':x.type;
 const sameAs=(a,b)=>a.date===b.date&&kindOf(a)===kindOf(b);

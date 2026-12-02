@@ -420,6 +420,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 #vPerks h2:first-child{margin-top:6px}
 html,body{overflow-x:hidden}
 .wrap{overflow-x:clip}
+.wrap{touch-action:pan-y}
 .slide-l{animation:slideL .22s ease-out}.slide-r{animation:slideR .22s ease-out}
 @keyframes slideL{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
@@ -1602,9 +1603,16 @@ new MutationObserver(()=>{document.documentElement.classList.toggle('lock',!!doc
 // Phone back button: close the open pop-up (or form / bell), then return to Points, before leaving the app.
 var armed=false,ignorePop=false;
 function needGuard(){return !!document.querySelector('.sheet.open:not(#discSheet)')||!document.getElementById('bellPop').hidden||(typeof curView!=='undefined'&&curView!=='points')}
+var pendingArm=false;
 function syncGuard(){const need=needGuard();
-  if(need&&!armed){history.pushState({ag:1},'');armed=true}
-  else if(!need&&armed){armed=false;ignorePop=true;history.back()}}
+  if(need&&!armed){
+    // Chrome skips back entries added without a real tap, so only add one during user activation
+    const act=!navigator.userActivation||navigator.userActivation.isActive;
+    if(act){history.pushState({ag:1},'');armed=true;pendingArm=false}else pendingArm=true}
+  else if(!need)pendingArm=false;
+  if(!need&&armed){armed=false;ignorePop=true;history.back();return}
+}
+['pointerup','click','keydown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(pendingArm)setTimeout(syncGuard,0)},true));
 window.addEventListener('popstate',()=>{
   if(ignorePop){ignorePop=false;return}
   armed=false;

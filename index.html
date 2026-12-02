@@ -387,6 +387,13 @@ html[data-theme=light] .recbox{background:color-mix(in srgb,var(--ink) 3%,var(--
 html[data-theme=light] .cpay{color:#059669}
 .addbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
 .cswatch{display:flex;gap:10px}.cswatch button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:var(--s)}.cswatch button[aria-pressed=true]{border-color:var(--ink)}
+.drem{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.drem.sm{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.drh{font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.dri{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.dri i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--k)}
+.dri span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dri small{flex:none;color:var(--mute);font-size:12.5px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -511,6 +518,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <button class="lchip" id="wifLink" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>What if</button>
     </div>
     <p class="hint" id="hint"></p>
+    <div id="qRem"></div>
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
@@ -940,6 +948,7 @@ function render(){
     $('qWhat').innerHTML=esc(`${labelOf(q)} · +${num(p)} ${p===1?'pt':'pts'}`)+(dup?'<span class="warn">Already logged for this date</span>':'');
     $('qSubmit').disabled=dup;
     $('qWhen').textContent=fmt(dn(sel()),{weekday:'long',month:'short',day:'numeric',year:'numeric'})+(q.hv?` · ${q.hvWhy} (points doubled)`:'');}
+  $('qRem').innerHTML=qSel==='absence'?dayRemHTML(dn(sel()),true):'';
   // perks
   const yp=db.perks.filter(p=>p.startsWith(YR)).sort(),used=yp.length;
   const PM=5;
@@ -1038,6 +1047,12 @@ function renderWhatIf(){
 }
 const PHONE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
 let coOff=0,coAsk=false;
+function dayRemHTML(n,compact){
+  if(!X('calrem')||!db.prefs.cal||typeof itemsOn!=='function')return '';
+  const its=itemsOn(n).filter(x=>x.kind!=='off');if(!its.length)return '';
+  const t12s=x=>x.time?(x.endTime?`${t12(x.time)} – ${t12(x.endTime)}`:t12(x.time)):'';
+  return `<div class="drem${compact?' sm':''}"><div class="drh">Also on your calendar${compact?'':' '+(n===T?'today':n===T+1?'tomorrow':esc(short(n)))}</div>${its.map(x=>`<div class="dri"><i style="--k:${colOf(x)}"></i><span>${esc(titleOf(x))}</span><small>${esc(t12s(x)||nameOf(x))}</small></div>`).join('')}</div>`;
+}
 function renderCallout(){
   const n=T+coOff,d=ds(n),hyp={id:-8,date:d,type:'absence'},day=coOff?'tomorrow':'today';
   const st=db.prefs.start?dn(db.prefs.start):null,max=st!==null&&n>=st&&n<st+90?5:10;
@@ -1058,6 +1073,7 @@ function renderCallout(){
   let dl='<span class="sub">Add your shift start to see your call-in deadline.</span>',past=false;
   if(sh){const [hh,mm]=sh.split(':').map(Number);const t=new Date();t.setHours(hh-1,mm,0,0);past=coOff===0&&new Date()>t;
     dl=`<div class="cotime${past?' late':''}">${esc(t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</div><div class="sub">Call by then ${day} — 1 hour before your shift.${past?'<br><span class="warn">That time has passed. Calling now adds ½ pt unless it was something unforeseen.</span>':''}</div>`}
+  h+=dayRemHTML(n);
   h+=`<div class="cocard"><div class="cohd"><span>Call-in deadline</span><label>Shift <input type="time" id="coShift" value="${esc(sh||'')}"></label></div>${dl}</div>`;
   // actions pinned to bottom
   h+=`<div class="coact">`+(tel?`<a class="cocall" href="tel:${esc(tel)}">${PHONE_SVG}Call ${esc(who)}</a>`
@@ -1192,7 +1208,7 @@ $('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
-const XOPTS=[['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
+const XOPTS=[['calrem','Calendar reminders when calling out','Lists that day’s meetings, events and other Calendar items in Call out and when logging an absence'],['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
 const HIDES=[['banner','Status banner','Good standing / warning box at the top'],['clean','Clean days card',''],['next','Next roll-off card','']];
 function renderPay(){const p=db.prefs.pay||{};$('pPay').checked=!!p.on;$('payCfg').hidden=!p.on;

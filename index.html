@@ -286,6 +286,9 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .lchip{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 8px;border-radius:11px;border:1px solid var(--line);background:none;color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
 .lchip svg{flex:none;width:16px;height:16px;color:var(--ai)}
 .lchip:active{background:var(--at);color:var(--ink)}
+.disc{font-size:13.5px;line-height:1.55;color:var(--mute)}
+.disc p{margin:0 0 10px}.disc b{color:var(--ink);font-weight:600}
+#discSheet .panel{max-height:86vh}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -496,6 +499,23 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 </div>
 
+<div class="sheet" id="discSheet" data-noclose>
+  <div class="panel" role="dialog" aria-label="Disclaimer" aria-modal="true">
+    <h3 style="margin-bottom:6px">Before you use this app</h3>
+    <p class="sub" style="margin:0 0 12px">Please read and accept the following.</p>
+    <div class="disc">
+      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, or Human Resources.</p>
+      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor or HR before relying on them.</p>
+      <p><b>Your responsibility.</b> You are solely responsible for tracking your own attendance, entering information accurately, and knowing and following your employer’s policies. Do not rely on this app when deciding whether to miss, leave, or arrive late to work.</p>
+      <p><b>Your data and backups.</b> Everything you enter is stored only on this device. It can be lost permanently if browser data is cleared, the app is removed, or the device is lost, reset, or damaged. You are responsible for making and safely keeping your own backups. Lost data cannot be recovered by anyone else.</p>
+      <p><b>Errors and changes.</b> The app may contain errors or bugs, may not reflect policy changes, and may change or stop working at any time without notice.</p>
+      <p><b>No warranty or liability.</b> The app is provided “as is,” without warranty of any kind. To the fullest extent permitted by law, the creator is not responsible for any discipline, loss of employment, lost data, or other consequence arising from use of, or reliance on, this app.</p>
+      <p>By using Attendance Tracker you acknowledge and accept these terms.</p>
+    </div>
+    <button class="primary" id="discOk" style="width:100%;height:48px;margin-top:14px">I understand</button>
+  </div>
+</div>
+
 <div class="sheet" id="coSheet">
   <div class="panel" role="dialog" aria-label="Calling out">
     <div style="display:flex;align-items:center"><h3>Calling out</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
@@ -593,6 +613,16 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <li>First 90 days: 5 pts, or one no-show, = grounds for separation</li>
       <li>No points for jury duty, bereavement, approved leave/FMLA, military leave, on-the-job injury, pre-approved PTO, or other legally protected time — just don’t log those</li>
     </ul>
+    <h4>Disclaimer</h4>
+    <div class="disc">
+      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, or Human Resources.</p>
+      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor or HR before relying on them.</p>
+      <p><b>Your responsibility.</b> You are solely responsible for tracking your own attendance, entering information accurately, and knowing and following your employer’s policies. Do not rely on this app when deciding whether to miss, leave, or arrive late to work.</p>
+      <p><b>Your data and backups.</b> Everything you enter is stored only on this device. It can be lost permanently if browser data is cleared, the app is removed, or the device is lost, reset, or damaged. You are responsible for making and safely keeping your own backups. Lost data cannot be recovered by anyone else.</p>
+      <p><b>Errors and changes.</b> The app may contain errors or bugs, may not reflect policy changes, and may change or stop working at any time without notice.</p>
+      <p><b>No warranty or liability.</b> The app is provided “as is,” without warranty of any kind. To the fullest extent permitted by law, the creator is not responsible for any discipline, loss of employment, lost data, or other consequence arising from use of, or reliance on, this app.</p>
+      <p>By using Attendance Tracker you acknowledge and accept these terms.</p>
+    </div>
     </section>
   </div>
 </div>
@@ -1011,7 +1041,11 @@ let sTab='profile';
 function showSTab(k){sTab=k;document.querySelectorAll('#sTabs [data-s]').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===k));document.querySelectorAll('#sheet .spane').forEach(p=>p.hidden=p.dataset.pane!==k);const pn=$('sheet').querySelector('.panel');if(pn)pn.scrollTop=0}
 $('sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){showSTab(b.dataset.s);b.scrollIntoView({inline:'nearest',block:'nearest'})}});
 $('openSet').onclick=()=>{showSTab(sTab);renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
-document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.hasAttribute('data-noclose'))return;if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
+// One-time disclaimer acknowledgement (per device)
+const DISC_KEY='attendance.disclaimer',DISC_VER='1';
+if(store.get(DISC_KEY)!==DISC_VER)$('discSheet').classList.add('open');
+$('discOk').onclick=()=>{store.set(DISC_KEY,DISC_VER);$('discSheet').classList.remove('open')};
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};
 function normBackup(v){
   if(v&&v.app==='attendance-tracker'&&v.data)v=v.data;

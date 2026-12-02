@@ -145,6 +145,14 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .dupe{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--amber) 14%,var(--card));border:1px solid var(--amber);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:10px;font-size:14px}
 .dupe.on{display:flex}.dupe span{flex:1}.dupe button{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--amber);color:#2a1a00;font-weight:700}
 .qsum .warn{color:var(--amber);display:block;font-size:13px}
+/* levels */
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.mlab{position:relative;height:16px;margin:-6px 0 6px;font-size:11px;color:var(--mute)}
+.mlab span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.orient[hidden]{display:none}
+.snote{font-size:13px;color:var(--mute);margin-top:4px}.snote:empty{display:none}
+.orient{display:inline-block;margin-left:6px;font-size:12px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);font-weight:600;vertical-align:1px}
+.panel input.wide{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
 /* submit bar */
 .quick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on)}
 .quick button[aria-pressed=true] small{color:var(--on);opacity:.85}
@@ -202,10 +210,12 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
 
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
   <section class="card hero" id="hero">
-    <div class="lbl">Active points</div>
-    <div class="row"><span class="big" id="pts">0</span><span class="of">/ 10</span></div>
-    <div class="meter"><i id="bar"></i></div>
+    <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
+    <div class="row"><span class="big" id="pts">0</span><span class="of" id="ofMax">/ 10</span></div>
+    <div class="meter" id="meter"><i id="bar"></i></div>
+    <div class="mlab" id="mlab"></div>
     <div class="status" id="status"></div>
+    <div class="snote" id="snote"></div>
   </section>
 
   <div class="grid2">
@@ -254,7 +264,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <p class="sub" style="margin:-6px 0 12px" id="otherDate"></p>
     <div class="opt" id="otherOpts"></div>
     <div class="cust" id="cust"><input class="num" id="custPts" type="number" step="0.5" min="0" inputmode="decimal" placeholder="Pts"><input class="txt" id="custNote" placeholder="What happened"></div>
-    <label class="chk"><input type="checkbox" id="oDouble"><span>High-volume business day<small>Doubles the points</small></span></label>
+    <label class="chk"><input type="checkbox" id="oDouble"><span>High-volume business day<small id="oHvNote">Doubles the points</small></span></label>
     <label class="chk" id="oLateWrap"><input type="checkbox" id="oLate"><span>Called in under 1 hr before shift<small>Adds ½ pt</small></span></label>
     <div class="add"><div class="pv" id="oPreview"></div><button class="primary" id="oAdd">Add</button></div>
   </div>
@@ -267,7 +277,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="imp"><input type="date" id="iDate" aria-label="Date"><select id="iType" aria-label="Type">
       <option value="absence">Absence</option><option value="consec">Consecutive absence (½)</option><option value="tardy">Tardy (½)</option><option value="early">Left early (½)</option><option value="early4">Left before 4 hrs (1)</option><option value="ncns">No show (4)</option><option value="denied">Denied day off (4)</option><option value="pattern">Patterned absence (2)</option><option value="perk">Early-out perk (0)</option></select></div>
     <label class="chk"><input type="checkbox" id="iLate"><span>Late call-in +½</span></label>
-    <label class="chk"><input type="checkbox" id="iDouble"><span>High-volume day ×2</span></label>
+    <label class="chk"><input type="checkbox" id="iDouble"><span>Extra high-volume day ×2<small>Listed holidays are doubled automatically</small></span></label>
     <button class="ghost" id="iAdd" style="width:100%">Add to list</button>
     <div class="imsg" id="iMsg" aria-live="polite"></div>
     <div class="staged" id="iList"></div>
@@ -280,6 +290,9 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div style="display:flex;align-items:center"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
     <h4>Your name</h4>
     <div class="srow"><input class="txt" id="pName" placeholder="Shown at the top (optional)" maxlength="30" autocomplete="given-name"></div>
+    <h4>Start date</h4>
+    <input type="date" class="wide" id="pStart" aria-label="Start date">
+    <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
     <h4>Appearance</h4>
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
@@ -299,10 +312,14 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <ul class="rules">
       <li>Absence 1 pt · each consecutive day after ½ pt (worked out automatically, including across your days off)</li>
       <li>Tardy (up to 2 hrs) ½ pt · Left early ½ pt</li>
-      <li>Other: left before 4 hrs 1 · no show 4 · denied day off 4 · patterned absence 2 · late call-in +½ · high-volume days double</li>
-      <li>60 straight clean days removes the oldest occurrence (up to 2 pts), then the count restarts</li>
-      <li>Every occurrence rolls off 12 months after its date</li>
-      <li>Over 10 pts in any 12 months = separation</li>
+      <li>Other: left before 4 hrs 1 · no call or call/no show 4 · denied day off 4 · patterned absence 2 · late call-in +½</li>
+      <li>High-volume days double the points (not the late call-in ½): New Year’s Eve and Day, Derby weekend (Fri–Sun), Memorial Day weekend (Fri–Mon), July 4 (Fri–Mon weekend when it lands Fri–Mon), Labor Day weekend (Fri–Mon), Halloween on a Fri/Sat, Thanksgiving Wed–Sun, Christmas Day</li>
+      <li>60 straight clean days removes the oldest occurrence (up to 2 pts), then the count restarts. No-shows aren’t removed this way.</li>
+      <li>Every occurrence rolls off on its 12-month anniversary</li>
+      <li>6 pts Documented Coaching · 8 Written Warning · 10 Final Written Warning · 10.5+ Separation</li>
+      <li>Two no-shows within 12 months = grounds for separation</li>
+      <li>First 90 days: 5 pts, or one no-show, = grounds for separation</li>
+      <li>No points for jury duty, bereavement, approved leave/FMLA, military leave, on-the-job injury, pre-approved PTO, or other legally protected time — just don’t log those</li>
     </ul>
   </div>
 </div>
@@ -323,6 +340,24 @@ const TYPES={
   pattern:{name:'Patterned absence',pts:2,c:'var(--red)'},
   custom:{name:'Custom',pts:0,c:'var(--mute)'}
 };
+/* Designated High Volume Business Days (handbook p.72). Returns a name or ''. */
+const nthDow=(y,m,dow,n)=>{const f=new Date(Date.UTC(y,m,1)).getUTCDay();return 1+((dow-f+7)%7)+7*(n-1)};
+const lastDow=(y,m,dow)=>{const L=new Date(Date.UTC(y,m+1,0)).getUTCDate(),l=new Date(Date.UTC(y,m,L)).getUTCDay();return L-((l-dow+7)%7)};
+const hvCache=new Map();
+function hvYear(y){
+  if(hvCache.has(y))return hvCache.get(y);
+  const m=new Map(),D=(mo,d)=>Math.round(Date.UTC(y,mo,d)/DAY),add=(start,len,name)=>{for(let i=0;i<len;i++)m.set(start+i,name)};
+  m.set(D(0,1),"New Year\u2019s Day");m.set(D(11,31),"New Year\u2019s Eve");m.set(D(11,25),'Christmas Day');
+  add(D(4,nthDow(y,4,6,1))-1,3,'Derby weekend');                       // Fri–Sun around first Saturday in May
+  add(D(4,lastDow(y,4,1))-3,4,'Memorial Day weekend');                 // Fri–Mon
+  const j4=D(6,4),jw=wd(j4);                                           // July 4; Fri–Mon weekend if it lands Fri/Sat/Sun/Mon
+  if([5,6,0,1].includes(jw))add(j4-{5:0,6:1,0:2,1:3}[jw],4,'Independence Day weekend');else m.set(j4,'Independence Day');
+  add(D(8,nthDow(y,8,1,1))-3,4,'Labor Day weekend');                   // Fri–Mon
+  const h=D(9,31);if([5,6].includes(wd(h)))m.set(h,'Halloween');       // only Fri or Sat
+  add(D(10,nthDow(y,10,4,4))-1,5,'Thanksgiving weekend');              // Wed–Sun
+  hvCache.set(y,m);return m;
+}
+const hvName=n=>hvYear(new Date(n*DAY).getUTCFullYear()).get(n)||'';
 /* An absence is consecutive when you were also absent on your previous scheduled day
    (stepping back over your regular days off). Worked out fresh every time, so order of entry doesn't matter. */
 function annotate(entries,daysOff){
@@ -330,25 +365,28 @@ function annotate(entries,daysOff){
   return entries.map(e=>{
     let consec=false;
     if(e.type==='absence'){let d=dn(e.date)-1,g=0;while(g<7&&daysOff.includes(wd(d))){d--;g++}consec=!!e.fc||abs.has(d)}
-    return {...e,consec};
+    const auto=hvName(dn(e.date)),force=e.hv!==undefined?e.hv:(e.double?true:undefined);
+    const hv=e.type!=='custom'&&(force!==undefined?!!force:!!auto);
+    return {...e,consec,hv,hvWhy:hv?(auto&&force!==true?auto:(auto||'High-volume day')):''};
   });
 }
 function pointsOf(e){
   let p=e.type==='custom'?(+e.pts||0):(e.type==='absence'&&e.consec?.5:TYPES[e.type].pts);
-  if(e.double&&e.type!=='custom')p*=2;
+  if(e.hv&&e.type!=='custom')p*=2;          // late call-in add-on (**) is not doubled
   if(e.late)p+=.5;
   return p;
 }
 function labelOf(e){
   let l=e.type==='custom'?(e.note||'Custom entry'):TYPES[e.type].name;
   if(e.consec)l+=' (consecutive)';
-  if(e.double)l+=' ×2';
+  if(e.hv)l+=' ×2';
   if(e.late)l+=' + late call';
   return l;
 }
 /* Replays the record day by day up to `end`.
    - 60 straight clean days (no point incident) removes the oldest active occurrence, max 2 pts; the count restarts.
-   - Any occurrence still active 12 months after its date rolls off. */
+   - Any occurrence still active 12 months after its date rolls off.
+   - No call/no shows stay the full 12 months: the 60-day rule skips them and takes the next oldest. */
 function simulate(entries,daysOff,end){
   const items=annotate(entries,daysOff).map(e=>({...e,day:dn(e.date),pts:0,events:[]}))
     .map(e=>({...e,pts:pointsOf(e),left:pointsOf(e)}))
@@ -364,10 +402,11 @@ function simulate(entries,daysOff,end){
     const inc=byDay.get(d);
     if(inc){inc.forEach(i=>active.push(i));anchor=d;lastInc=d;continue}
     if(anchor!==null&&d-anchor>=60){
-      if(active.length){
-        const o=active[0],cut=Math.min(2,o.left);
+      const o=active.find(a=>a.type!=='ncns');
+      if(o){
+        const cut=Math.min(2,o.left);
         o.left-=cut;o.events.push({day:d,pts:cut,why:'60-day'});log.push({day:d,item:o,pts:cut,why:'60-day'});
-        if(o.left<=0)active.shift();
+        if(o.left<=0)active=active.filter(x=>x!==o);
       }
       anchor=d;
     }
@@ -390,7 +429,7 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',green:'#22c55e',forest:'#15803d',lime:'#a3e635',gold:'#facc15',orange:'#f97316',bronze:'#b45309',red:'#ef4444',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',start:'',...(db.prefs||{})};
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -428,13 +467,36 @@ function preview(e){return annotate([...db.entries,{...e,id:-1}],db.daysOff).fin
 
 function render(){
   const s=simulate(db.entries,db.daysOff,T),f=simulate(db.entries,db.daysOff,T+400);
-  const c=s.total>=8?'var(--red)':s.total>=5?'var(--amber)':'var(--ai)';
+  const t=s.total,st=db.prefs.start?dn(db.prefs.start):null,ori=st!==null&&T>=st&&T<st+90;
+  const ncns=s.active.filter(a=>a.type==='ncns'),oriNcns=ori&&s.items.some(i=>i.type==='ncns'&&i.day>=st);
+  let c,msg,note='';
+  if(ori){
+    c=t>=5||oriNcns?'var(--red)':t>0?'var(--amber)':'var(--ai)';
+    msg=oriNcns?'No call/no show during orientation — grounds for separation'
+      :t>=5?'5 points during orientation — separation level'
+      :t>0?`Orientation — ${ptw(5-t)} before the 5-point limit`:'Orientation — clean so far';
+    note=`Orientation ends ${short(st+90)} · written notice at each point`;
+  }else{
+    c=t>=8||ncns.length>=2?'var(--red)':t>=6?'var(--amber)':'var(--ai)';
+    msg=t>=10.5?'Separation level (10.5+ points)'
+      :t>=10?'Final written warning — any new point is separation'
+      :t>=8?`Written warning level — ${ptw(10-t)} to final warning`
+      :t>=6?`Documented coaching level — ${ptw(8-t)} to written warning`
+      :`Good standing — ${ptw(6-t)} until coaching`;
+    if(ncns.length>=2)note='2 no-shows within 12 months — grounds for separation';
+    else if(ncns.length===1)note=`No-show on record until ${short(plusYear(ncns[0].day))} — a second one is grounds for separation`;
+  }
+  const max=ori?5:10;
   $('hero').style.setProperty('--c',c);
-  $('pts').textContent=num(s.total);
-  $('bar').style.width=Math.min(100,s.total*10)+'%';
-  $('status').textContent=s.total>10?'Over 10 points — talk to your supervisor'
-    :s.total>=8?`Danger zone — ${ptw(10-s.total)} before the limit`
-    :s.total>=5?`Caution — ${ptw(10-s.total)} of room`:`Good standing — ${ptw(10-s.total)} of room`;
+  $('pts').textContent=num(t);$('ofMax').textContent='/ '+max;
+  $('orient').hidden=!ori;if(ori)$('orient').textContent=`Orientation · day ${T-st+1} of 90`;
+  $('bar').style.width=Math.min(100,t/max*100)+'%';
+  const ticks=ori?[]:[[6,'Coaching'],[8,'Written'],[10,'Final']];
+  $('meter').querySelectorAll('b').forEach(x=>x.remove());
+  ticks.forEach(([v])=>{const b=document.createElement('b');b.style.left=`calc(${v*10}% - 1px)`;$('meter').appendChild(b)});
+  $('mlab').innerHTML=ticks.map(([v,l])=>`<span style="left:${v===10?'calc(100% - 14px)':v*10+'%'}">${v} ${l}</span>`).join('');
+  $('mlab').style.display=ori?'none':'';
+  $('status').textContent=msg;$('snote').textContent=note;
   if(s.lastInc!==null){$('clean').textContent=T-s.lastInc;$('cleanSub').textContent='since '+short(s.lastInc)}
   else{$('clean').textContent='—';$('cleanSub').textContent='no incidents'}
   const nx=f.log.find(l=>l.day>T);
@@ -450,7 +512,7 @@ function render(){
     const dup=db.entries.some(y=>y.date===sel()&&y.type===qSel);
     $('qWhat').innerHTML=esc(`${labelOf(q)} · +${num(p)} ${p===1?'pt':'pts'}`)+(dup?'<span class="warn">Already logged for this date</span>':'');
     $('qSubmit').disabled=dup;
-    $('qWhen').textContent=fmt(dn(sel()),{weekday:'long',month:'short',day:'numeric',year:'numeric'});}
+    $('qWhen').textContent=fmt(dn(sel()),{weekday:'long',month:'short',day:'numeric',year:'numeric'})+(q.hv?` · ${q.hvWhy} (points doubled)`:'');}
   // perks
   const yp=db.perks.filter(p=>p.startsWith(YR)).sort(),used=yp.length;
   const PM=5;
@@ -464,10 +526,10 @@ function render(){
 
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;
-  let d=fmt(i.day);
+  let d=fmt(i.day)+(i.hv?` · ${i.hvWhy}`:'');
   if(i.pts===0)d+=' · no points';
   else if(off){const ev=i.events[i.events.length-1];d+=` · off ${short(ev.day)} (${ev.why==='60-day'?'60 clean days':'12 months'})`}
-  else{d+=` · off by ${short(plusYear(i.day))}`;if(partial)d+=` · ${num(i.pts-i.left)} removed`}
+  else{d+=` · off by ${short(plusYear(i.day))}`;if(i.type==='ncns')d+=' (no-shows stay 12 months)';if(partial)d+=` · ${num(i.pts-i.left)} removed`}
   const pts=off?`<s>+${num(i.pts)}</s>`:partial?`<s>+${num(i.pts)}</s>+${num(i.left)}`:`+${num(i.pts)}`;
   const conf=confirmId===i.id?`<div class="confirm">Delete this entry?<button data-no>Cancel</button><button class="del" data-yes="${i.id}">Delete</button></div>`:'';
   return `<div class="item ${off?'off':''}" style="--c:${t.c}"><span class="dot"></span><div><div class="t">${esc(labelOf(i))}</div><div class="d">${esc(d)}</div></div><div class="pts">${pts}</div><button class="x" data-del="${i.id}" aria-label="Delete">✕</button>${conf}</div>`;
@@ -523,30 +585,32 @@ $('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast'
 // Other / override sheet
 const OTHER=[['absence','Absence','Use for late call-in or high-volume day'],['consec','Consecutive absence','Force ½ pt when the day before isn\u2019t on record'],['early4','Left before 4 hrs','1 pt'],['ncns','No show','No call or call / no show by end of 2nd hr · 4 pts'],['denied','Denied day off','Called out after a denied request · 4 pts'],['pattern','Patterned absence','3 incidents forming a pattern in 3 months · 2 pts'],['tardy','Tardy','½ pt'],['early','Left early','½ pt'],['custom','Custom points','Enter any amount']];
 let oType='ncns';
-function oEntry(){const ab=oType==='absence'||oType==='consec';return{date:sel(),type:ab?'absence':oType,...(oType==='consec'?{fc:true}:{}),double:$('oDouble').checked&&oType!=='custom',late:$('oLate').checked&&ab,...(oType==='custom'?{pts:+$('custPts').value||0,note:$('custNote').value.trim()}:{})}}
+function oEntry(){const ab=oType==='absence'||oType==='consec';return{date:sel(),type:ab?'absence':oType,...(oType==='consec'?{fc:true}:{}),...(oType!=='custom'&&$('oDouble').checked!==!!hvName(dn(sel()))?{hv:$('oDouble').checked}:{}),late:$('oLate').checked&&ab,...(oType==='custom'?{pts:+$('custPts').value||0,note:$('custNote').value.trim()}:{})}}
 function renderOther(){
   $('otherDate').textContent='For '+fmt(dn(sel()))+' · change the date on the main screen';
   $('otherOpts').innerHTML=OTHER.map(([k,t,sm])=>`<button data-o="${k}" aria-pressed="${oType===k}"><span>${t}<small>${sm}</small></span></button>`).join('');
   $('cust').classList.toggle('on',oType==='custom');
   $('oLateWrap').style.display=oType==='absence'||oType==='consec'?'':'none';
   $('oDouble').closest('.chk').style.display=oType==='custom'?'none':'';
+  const au=hvName(dn(sel()));$('oHvNote').textContent=au?`Auto-detected: ${au}. Untick only if this day wasn\u2019t treated as one.`:'Doubles the points — for extra days management announces';
   const p=preview(oEntry());$('oPreview').innerHTML=`Adds <b>${num(pointsOf(p))}</b> ${pointsOf(p)===1?'pt':'pts'}`;
   $('oAdd').disabled=oType==='custom'&&!(+$('custPts').value>0);
 }
-$('openOther').onclick=()=>{oType='ncns';$('oDouble').checked=false;$('oLate').checked=false;$('custPts').value='';$('custNote').value='';renderOther();$('other').classList.add('open')};
+$('openOther').onclick=()=>{oType='ncns';$('oDouble').checked=!!hvName(dn(sel()));$('oLate').checked=false;$('custPts').value='';$('custNote').value='';renderOther();$('other').classList.add('open')};
 $('otherOpts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){oType=b.dataset.o;renderOther()}});
 ['oDouble','oLate','custPts','custNote'].forEach(id=>$(id).addEventListener('input',renderOther));
-$('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.double)delete e.double;if(!e.late)delete e.late;$('other').classList.remove('open');addEntry(e)};
+$('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$('other').classList.remove('open');addEntry(e)};
 
 // Settings
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
 function renderPrefs(){
-  const p=db.prefs;$('pName').value=p.name;
+  const p=db.prefs;$('pName').value=p.name;$('pStart').value=p.start||'';$('pStart').max=todayStr;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
+$('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render()});
 const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
@@ -568,7 +632,7 @@ let lastSid=null,staged=[];try{staged=JSON.parse(store.get(IMP))||[]}catch(e){}
 const saveStaged=()=>store.set(IMP,JSON.stringify(staged));
 const INAME={consec:'Consecutive absence',perk:'Early-out perk'};
 function renderImp(){
-  $('iList').innerHTML=[...staged].sort((a,b)=>a.date<b.date?1:-1).map(x=>`<div class="${x.sid===lastSid?'new':''}" data-row="${x.sid}"><span>${esc(fmt(dn(x.date)))} · ${esc(INAME[x.type]||TYPES[x.type].name)}${x.late?' + late call':''}${x.double?' ×2':''}</span><button data-s="${x.sid}" aria-label="Remove">✕</button></div>`).join('')||'<p class="sub">Nothing added yet.</p>';
+  $('iList').innerHTML=[...staged].sort((a,b)=>a.date<b.date?1:-1).map(x=>`<div class="${x.sid===lastSid?'new':''}" data-row="${x.sid}"><span>${esc(fmt(dn(x.date)))} · ${esc(INAME[x.type]||TYPES[x.type].name)}${x.late?' + late call':''}${x.double||(x.type!=='perk'&&hvName(dn(x.date)))?' ×2':''}</span><button data-s="${x.sid}" aria-label="Remove">✕</button></div>`).join('')||'<p class="sub">Nothing added yet.</p>';
   $('iCount').textContent=staged.length?`${staged.length} waiting`:'';
   $('iFinish').disabled=!staged.length;
   $('impBanner').classList.toggle('on',staged.length>0);
@@ -595,7 +659,7 @@ $('iFinish').onclick=()=>{
     if(x.type==='perk'?db.perks.includes(x.date):db.entries.some(y=>sameAs(y,x))){skipped++;continue}
     if(x.type==='perk'){db.perks.push(x.date);continue}
     const e={id:id++,date:x.date,type:x.type==='consec'?'absence':x.type};
-    if(x.type==='consec')e.fc=true;if(x.late)e.late=true;if(x.double)e.double=true;
+    if(x.type==='consec')e.fc=true;if(x.late)e.late=true;if(x.double)e.hv=true;
     db.entries.push(e);
   }
   staged=[];saveStaged();save();$('imp').classList.remove('open');tab='all';renderImp();render();

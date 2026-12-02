@@ -1315,22 +1315,23 @@ $('discOk').onclick=()=>{store.set(DISC_KEY,DISC_VER);$('discSheet').classList.r
 // ---------- Guided tour ----------
 const TOUR_KEY='attendance.tour';
 const TOUR=[
- {view:'points',t:'Welcome to Attendance Tracker',x:'A quick tour of how everything works. It takes about a minute — you can skip anytime and replay it from <b>Settings → Help</b>.',logo:1},
- {view:'points',el:'#stand',t:'Your standing',x:'A quick read on where you are: <b>green</b> is good standing, <b>amber</b> means documented coaching, <b>red</b> means a written warning or worse.'},
- {view:'points',el:'#hero',t:'Active points',x:'Your current total out of 10. The marks show the handbook steps: <b>6</b> coaching, <b>8</b> written warning, <b>10</b> final warning.'},
- {view:'points',el:'#grid2',t:'Clean days & roll-offs',x:'How long you’ve gone without an incident, and a countdown to your next point coming off — after <b>60 clean days</b> or on a point’s <b>12-month anniversary</b>, whichever is first.'},
- {view:'points',el:'#quick',t:'Log an incident',x:'Pick the date, tap <b>Absence</b>, <b>Tardy</b> or <b>Left early</b>, then <b>Submit</b>. Consecutive days and double-points holidays are worked out for you.'},
- {view:'points',el:'.lchips',t:'More tools',x:'<b>More types</b> covers no-shows, leaving before 4 hours, high-volume overrides and custom points. <b>Call out</b> and <b>What if</b> appear here once you turn them on in Settings.'},
- {view:'points',el:'#coLink',alt:'.lchips',t:'Calling out',x:'<b>Call out</b> shows what an absence would cost today or tomorrow (including double-points holidays), your <b>call-in deadline</b> — 1 hour before your shift — and a button that opens your dialer with your supervisor\u2019s number. <b>To set it up:</b> Settings → Features → <b>Call-out helper</b>, then Settings → Profile for the <b>number</b> and <b>shift start</b>.'},
- {view:'points',el:'#wifLink',alt:'.lchips',t:'What if…?',x:'Preview any incident before it happens: your new total, standing, how your roll-off clock shifts and when the point would come off. Nothing is saved. Turn it on in Settings → Features.'},
- {view:'points',el:'#tabs',t:'Your record',x:'Every incident, grouped by month. Tap one for details, notes or to delete it. <b>Upcoming</b> shows exactly when each point rolls off.'},
- {view:'points',el:'#bell',t:'Notifications',x:'A dot here means something needs you — like your <b>monthly backup</b>, a holiday heads-up, or a time-off request still waiting on approval.',pad:6},
- {view:'points',el:'#openSet',t:'Make it yours',x:'Most of the app is configurable, and <b>many features start off</b>. In Settings → <b>Features</b>, turn on what you want: Call-out helper, What-if, the Calendar (with paydays and meetings), UTO, notes, reminders and more. <b>Profile</b> holds your name, start date and days off; <b>Look</b> has themes, colors and text size.',pad:6},
+ {view:'points',t:'Welcome to Attendance Tracker',x:'Track your attendance points, see when they roll off, and keep your department perks in one place. This quick tour shows you around — skip anytime, and replay it from <b>Settings → Help</b>.',logo:1},
+ {view:'points',el:'#openSet',t:'Start in Settings',x:'Set things up first. <b>Profile</b>: your name, start date and regular days off. <b>Look</b>: theme, colors and text size. <b>Features</b>: many tools start <b>off</b> — turn on the ones you want. <b>Backup</b>: save and restore your data. Tap <b>Save</b> when you’re done.',pad:6},
+ {view:'points',el:'#stand',t:'Your standing',x:'A quick read on where you are. <b>Green</b> is good standing, <b>amber</b> is the documented-coaching level, and <b>red</b> means a written warning or more.'},
+ {view:'points',el:'#hero',t:'Active points',x:'Your current total out of 10. The marks on the bar are the handbook steps: <b>6</b> coaching, <b>8</b> written warning and <b>10</b> final warning.'},
+ {view:'points',el:'#grid2',t:'Clean days and roll-offs',x:'Days since your last incident, and a countdown to your next point coming off — after <b>60 clean days</b> or on a point’s <b>12-month anniversary</b>, whichever comes first.'},
+ {view:'points',el:'#quick',t:'Log an incident',x:'Pick the date, tap <b>Absence</b>, <b>Tardy</b> or <b>Left early</b>, then tap <b>Submit</b>. Consecutive days and double-points holidays are worked out for you.'},
+ {view:'points',el:'#openOther',t:'More types',x:'For everything else: no-shows, leaving before 4 hours, denied days off, patterned absences, high-volume overrides and custom points.'},
+ {view:'points',el:'#coLink',alt:'#openOther',off:'callout',t:'Call out',x:'Shows what an absence would cost today or tomorrow, your <b>call-in deadline</b> (1 hour before your shift) and anything on your calendar you’d miss, with a button that opens your dialer.',xOff:'<b>Optional.</b> A call-out helper with your call-in deadline, the points an absence would cost and a quick-dial button. Turn it on in Settings → Features → <b>Call-out helper</b>, then add the number and shift start in <b>Profile</b>.'},
+ {view:'points',el:'#wifLink',alt:'#openOther',off:'whatif',t:'What if…?',x:'Preview any incident before it happens: your new total and standing, how the roll-off clock shifts, and when the point would come off. Nothing is saved.',xOff:'<b>Optional.</b> Preview any incident before it happens — your new total, standing and roll-off dates — without saving anything. Turn it on in Settings → Features → <b>What-if calculator</b>.'},
+ {view:'points',el:'#tabs',t:'Your record',x:'Every incident, grouped by month. Tap one to see details, add a note or delete it. <b>Upcoming</b> lists exactly when each point rolls off.'},
+ {view:'points',el:'#bell',t:'Notifications',x:'A dot here means something needs you — your <b>monthly backup</b>, and, if you turn them on, holiday heads-ups and time-off follow-ups.',pad:6},
+ {view:'points',el:'#tabbar',t:'Tabs',x:'Move between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b>. You can also swipe left and right, and your phone’s back button returns you here.',pad:0},
+ {view:'perks',el:'#perkSec .card',t:'Early-out perk',x:'Track your <b>5 early-outs</b> a year. Pick the date and tap <b>Use one</b> — they never add points. Your history is listed underneath.'},
+ {view:'perks',el:'#pkTabs',alt:'#perkSec h2',off:'uto',t:'Unpaid Time Off (UTO)',x:'Use the <b>Early-Out | UTO</b> switch to track UTO: up to <b>5 occurrences a year</b>, each up to <b>5 consecutive days</b>, with no points.',xOff:'<b>Optional.</b> Track director-approved UTO — up to 5 occurrences a year, each up to 5 consecutive days. Turn it on in Settings → Features → <b>Track Unpaid Time Off</b>.'},
+ {view:'points',el:'#tabCal',alt:'#tabbar',off:'cal',t:'Calendar',x:'Add time-off requests (you mark them Submitted, Approved or Denied yourself), events, repeating meetings and your own items like emails — plus paydays if you set them up.',xOff:'<b>Optional.</b> A calendar for time-off requests, events, repeating meetings, your own items and paydays. Turn it on in Settings → Features → <b>Show Calendar tab</b>.',pad:0},
  {view:'points',el:'#openSet',t:'Back up monthly',x:'Everything lives only in Chrome on this phone. Settings → <b>Backup</b> saves a file to Downloads — copy it to Google Drive or email it to yourself. The bell reminds you each month.',pad:6},
- {view:'points',el:'#tabbar',t:'Tabs',x:'Switch between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b> (turn it on in Settings). You can also swipe left and right. Time-off requests you add to the Calendar are for your own tracking — you mark them Approved yourself.',pad:0},
- {view:'perks',el:'#pkTabs',alt:'#perkSec h2',t:'Unpaid Time Off (UTO)',x:'Track your director-approved <b>UTO</b>: up to <b>5 occurrences a year</b>, each up to <b>5 consecutive days</b>, with no points. Turn it on in Settings → Features → <b>Track Unpaid Time Off</b>, then use the <b>Early-Out | UTO</b> switch here.'},
- {view:'perks',el:'#perkSec .card',t:'Surveillance perks',x:'Track your <b>5 early-outs</b> a year here — they never add points. Turn on <b>UTO</b> in Settings to track unpaid time off too.'},
- {view:'points',t:'You’re all set',x:'Log incidents as they happen, check your roll-off countdown, and <b>save a backup file each month</b>. You can replay this tour anytime from Settings → Help.',done:1}
+ {view:'points',t:'You’re all set',x:'Log incidents as they happen, watch your roll-off countdown, and save a backup each month. Replay this tour anytime from <b>Settings → Help</b>.',done:1}
 ];
 let tIdx=0,tSteps=[];
 function startTour(){
@@ -1345,9 +1346,10 @@ function showTourStep(){
   let el=tourTarget(st);
   if(st.el&&!el){ // target hidden (feature off) — skip it
     tSteps.splice(tIdx,1);return showTourStep();}
+  const isOn=k=>k==='uto'?!!db.prefs.uto:k==='cal'?!!db.prefs.cal:X(k);
   $('tStep').textContent=st.logo||st.done?'':`Step ${tIdx} of ${tSteps.length-2}`;
-  $('tTitle').textContent=st.t;$('tText').innerHTML=st.x;
-  $('tDots').innerHTML=tSteps.map((_,i)=>`<i class="${i===tIdx?'on':''}"></i>`).join('');
+  $('tTitle').textContent=st.t;$('tText').innerHTML=st.off&&!isOn(st.off)&&st.xOff?st.xOff:st.x;
+  $('tDots').innerHTML=tSteps.slice(1,-1).map((_,i)=>`<i class="${i+1===tIdx?'on':''}"></i>`).join('');$('tDots').hidden=!!(st.logo||st.done);
   $('tBack').hidden=tIdx===0;$('tSkip').hidden=!!st.done;$('tNext').textContent=st.done?'Done':tIdx===0?'Start tour':'Next';
   $('tCard').querySelector('.tlogo')?.remove();
   if(st.logo){const im=document.createElement('img');im.className='tlogo';im.src=$('logo').src;im.alt='';$('tCard').prepend(im)}

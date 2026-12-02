@@ -504,10 +504,10 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <h3 style="margin-bottom:6px">Before you use this app</h3>
     <p class="sub" style="margin:0 0 12px">Please read and accept the following.</p>
     <div class="disc">
-      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, or Human Resources.</p>
-      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor or HR before relying on them.</p>
+      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, your department, or Human Resources.</p>
+      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor, your department, or HR before relying on them.</p>
       <p><b>Your responsibility.</b> You are solely responsible for tracking your own attendance, entering information accurately, and knowing and following your employer’s policies. Do not rely on this app when deciding whether to miss, leave, or arrive late to work.</p>
-      <p><b>Your data and backups.</b> Everything you enter is stored only on this device. It can be lost permanently if browser data is cleared, the app is removed, or the device is lost, reset, or damaged. You are responsible for making and safely keeping your own backups. Lost data cannot be recovered by anyone else.</p>
+      <p><b>Your data is stored in Chrome on this device only.</b> Nothing is saved online, in the cloud, or anywhere else. <b>Clearing Chrome’s data</b> (browsing history, cookies or site data), uninstalling the app, or losing, resetting or damaging your phone <b>will permanently erase everything you’ve saved.</b> Only a backup file or backup code that you made beforehand can bring it back. You are responsible for making and safely keeping your own backups. No one else can recover lost data.</p>
       <p><b>Errors and changes.</b> The app may contain errors or bugs, may not reflect policy changes, and may change or stop working at any time without notice.</p>
       <p><b>No warranty or liability.</b> The app is provided “as is,” without warranty of any kind. To the fullest extent permitted by law, the creator is not responsible for any discipline, loss of employment, lost data, or other consequence arising from use of, or reliance on, this app.</p>
       <p>By using Attendance Tracker you acknowledge and accept these terms.</p>
@@ -615,10 +615,10 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     </ul>
     <h4>Disclaimer</h4>
     <div class="disc">
-      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, or Human Resources.</p>
-      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor or HR before relying on them.</p>
+      <p><b>Personal reference only.</b> Attendance Tracker is an independent, unofficial tool. It is not affiliated with, endorsed by, or maintained by your employer, its management, your department, or Human Resources.</p>
+      <p><b>Not an official record.</b> Your employer’s attendance records are the only official record. Point totals, roll-off dates, discipline levels and all other figures in this app are estimates based on one reading of the attendance policy. They may be incomplete, out of date, or wrong. Always confirm with your supervisor, your department, or HR before relying on them.</p>
       <p><b>Your responsibility.</b> You are solely responsible for tracking your own attendance, entering information accurately, and knowing and following your employer’s policies. Do not rely on this app when deciding whether to miss, leave, or arrive late to work.</p>
-      <p><b>Your data and backups.</b> Everything you enter is stored only on this device. It can be lost permanently if browser data is cleared, the app is removed, or the device is lost, reset, or damaged. You are responsible for making and safely keeping your own backups. Lost data cannot be recovered by anyone else.</p>
+      <p><b>Your data is stored in Chrome on this device only.</b> Nothing is saved online, in the cloud, or anywhere else. <b>Clearing Chrome’s data</b> (browsing history, cookies or site data), uninstalling the app, or losing, resetting or damaging your phone <b>will permanently erase everything you’ve saved.</b> Only a backup file or backup code that you made beforehand can bring it back. You are responsible for making and safely keeping your own backups. No one else can recover lost data.</p>
       <p><b>Errors and changes.</b> The app may contain errors or bugs, may not reflect policy changes, and may change or stop working at any time without notice.</p>
       <p><b>No warranty or liability.</b> The app is provided “as is,” without warranty of any kind. To the fullest extent permitted by law, the creator is not responsible for any discipline, loss of employment, lost data, or other consequence arising from use of, or reliance on, this app.</p>
       <p>By using Attendance Tracker you acknowledge and accept these terms.</p>
@@ -1043,7 +1043,7 @@ $('sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 $('openSet').onclick=()=>{showSTab(sTab);renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.hasAttribute('data-noclose'))return;if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
 // One-time disclaimer acknowledgement (per device)
-const DISC_KEY='attendance.disclaimer',DISC_VER='1';
+const DISC_KEY='attendance.disclaimer',DISC_VER='2';
 if(store.get(DISC_KEY)!==DISC_VER)$('discSheet').classList.add('open');
 $('discOk').onclick=()=>{store.set(DISC_KEY,DISC_VER);$('discSheet').classList.remove('open')};
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};

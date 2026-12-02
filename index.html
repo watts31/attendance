@@ -22,7 +22,7 @@
 html[data-theme=light]{color-scheme:light;--bg:#f3f5f9;--card:#ffffff;--card2:#eef1f6;--line:#dde2ea;--ink:#151a24;--mute:#667085}
 html[data-theme=light] .status,html[data-theme=light] .pts,html[data-theme=light] .up b{filter:brightness(.72) saturate(1.2)}
 html[data-theme=light] .card,html[data-theme=light] .item{box-shadow:0 1px 2px rgba(16,24,40,.05)}
-.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .swatches button{width:100%;aspect-ratio:1;min-height:34px;border-radius:50%;border:3px solid transparent;background:var(--s);outline-offset:2px}
 .swatches button[aria-pressed=true]{border-color:var(--ink)}
 .segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -169,6 +169,13 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .confirmbar.on{display:flex}
 .qsum{flex:1;line-height:1.3}.qsum b{display:block;font-size:15px}.qsum span{font-size:13px;color:var(--mute)}
 .confirmbar .primary{height:44px;padding:0 18px}.confirmbar .ghost{min-height:44px;padding:0 12px}
+/* standing banner */
+.stand{--sc:#34d399;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-bottom:12px;border-radius:16px;background:color-mix(in srgb,var(--sc) 13%,var(--card));border:1px solid color-mix(in srgb,var(--sc) 45%,var(--line))}
+.stand .sdot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--sc);margin-top:7px;box-shadow:0 0 0 4px color-mix(in srgb,var(--sc) 22%,transparent)}
+.stand b{display:block;font-size:16px;line-height:1.35;color:var(--sc)}
+.stand small{display:block;font-size:13px;color:var(--mute);margin-top:2px}.stand small:empty{display:none}
+html[data-theme=light] .stand b{filter:brightness(.7) saturate(1.2)}
+.hero .meter{margin-bottom:6px}
 /* bottom tabs */
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
@@ -234,13 +241,12 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
   <div id="vPoints">
   <section class="anniv" id="anniv" aria-live="polite"></section>
+  <div class="stand" id="stand" role="status"><span class="sdot"></span><div><b id="status"></b><small id="snote"></small></div></div>
   <section class="card hero" id="hero">
     <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
     <div class="row"><span class="big" id="pts">0</span><span class="of" id="ofMax">/ 10</span></div>
     <div class="meter" id="meter"><i id="bar"></i></div>
     <div class="mlab" id="mlab"></div>
-    <div class="status" id="status"></div>
-    <div class="snote" id="snote"></div>
   </section>
 
   <div class="grid2">
@@ -477,7 +483,7 @@ function load(){
   return CLEAN?{entries:[],perks:[],daysOff:[],m1:1}:{...JSON.parse(JSON.stringify(SEED)),m1:1};
 }
 let db=load();
-const ACC={teal:'#2dd4bf',green:'#22c55e',forest:'#15803d',lime:'#a3e635',gold:'#facc15',orange:'#f97316',bronze:'#b45309',red:'#ef4444',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
+const ACC={teal:'#2dd4bf',forest:'#15803d',lime:'#a3e635',gold:'#facc15',bronze:'#b45309',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
 db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,...(db.prefs||{})};
 if(!Array.isArray(db.uto))db.uto=[];
 save();
@@ -547,6 +553,7 @@ function render(){
   $('mlab').innerHTML=ticks.map(([v,l])=>`<span style="left:${v===10?'calc(100% - 14px)':v*10+'%'}">${v} ${l}</span>`).join('');
   $('mlab').style.display=ori?'none':'';
   $('status').textContent=msg;$('snote').textContent=note;
+  $('stand').style.setProperty('--sc',c==='var(--ai)'?'#34d399':c);
   if(s.lastInc!==null){$('clean').textContent=T-s.lastInc;$('cleanSub').textContent='since '+short(s.lastInc)}
   else{$('clean').textContent='—';$('cleanSub').textContent='no incidents'}
   const nx=f.log.find(l=>l.day>T);

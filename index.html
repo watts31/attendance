@@ -1054,7 +1054,7 @@ function dayRemHTML(n,compact){
   if(!X('calrem')||!db.prefs.cal||typeof itemsOn!=='function')return '';
   const its=itemsOn(n).filter(x=>x.kind!=='off');if(!its.length)return '';
   const t12s=x=>x.time?(x.endTime?`${t12(x.time)} – ${t12(x.endTime)}`:t12(x.time)):'';
-  return `<div class="drem${compact?' sm':''}"><div class="drh">You\u2019d miss${compact?'':' '+(n===T?'today':n===T+1?'tomorrow':'on '+esc(short(n)))}</div>${its.map(x=>`<div class="dri"><i style="--k:${colOf(x)}"></i><span>${esc(titleOf(x))}</span><small>${esc(t12s(x)||nameOf(x))}</small></div>`).join('')}</div>`;
+  return `<div class="drem${compact?' sm':''}"><div class="drh">You\u2019d miss</div>${its.map(x=>`<div class="dri"><i style="--k:${colOf(x)}"></i><span>${esc(titleOf(x))}</span><small>${esc(t12s(x)||nameOf(x))}</small></div>`).join('')}</div>`;
 }
 function renderCallout(){
   const n=T+coOff,d=ds(n),hyp={id:-8,date:d,type:'absence'},day=coOff?'tomorrow':'today';

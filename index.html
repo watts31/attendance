@@ -308,6 +308,17 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .wrow{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
 .wrow .k{flex:none;width:86px;color:var(--mute);font-size:12px;font-weight:600;padding-top:2px}
 .wrow b{font-weight:600}.wrow .warn{color:var(--amber)}.wrow .bad{color:var(--red)}
+/* call-out v2 */
+#coSheet .panel{min-height:78vh;display:flex;flex-direction:column}
+#coBody{flex:1;display:flex;flex-direction:column}
+#coBody>.wout{margin-top:14px}
+.cocard{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:16px}
+.cohd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--mute)}
+.cohd label{display:flex;align-items:center;gap:6px;font-weight:600}.cohd input{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card2);padding:0 8px;font-size:15px;color:var(--ink)}
+.cotime{font-size:34px;font-weight:800;color:var(--ai);margin:6px 0 2px;line-height:1.1}.cotime.late{color:var(--amber)}
+.coact{margin-top:auto;padding-top:16px}
+.coact .cocall{margin-top:0}
+.warn{color:var(--amber)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -934,24 +945,31 @@ function renderWhatIf(){
 const PHONE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
 let coOff=0,coAsk=false;
 function renderCallout(){
-  const n=T+coOff,d=ds(n),hyp={id:-8,date:d,type:'absence'};
+  const n=T+coOff,d=ds(n),hyp={id:-8,date:d,type:'absence'},day=coOff?'tomorrow':'today';
   const st=db.prefs.start?dn(db.prefs.start):null,max=st!==null&&n>=st&&n<st+90?5:10;
   const b=simulate(db.entries,db.daysOff,n),w=simulate([...db.entries,hyp],db.daysOff,n),hi=w.items.find(x=>x.id===-8);
-  const lateHyp=simulate([...db.entries,{...hyp,late:true}],db.daysOff,n);
-  const [lv,col]=LV(w.total,max),hv=hvName(n),dup=db.entries.some(e=>e.date===d&&e.type==='absence');
+  const lateT=simulate([...db.entries,{...hyp,late:true}],db.daysOff,n).total;
+  const [lv,col]=LV(w.total,max),[lvL,colL]=LV(lateT,max),hv=hvName(n),dup=db.entries.some(e=>e.date===d&&e.type==='absence');
   const sh=db.prefs.shift,num0=(db.prefs.coNum||'').trim(),tel=num0.replace(/[^0-9+]/g,''),who=db.prefs.coName||'your supervisor';
-  let dl='';
-  if(sh){const [hh,mm]=sh.split(':').map(Number);const t=new Date();t.setHours(hh-1,mm,0,0);
-    const lbl=t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-    const past=coOff===0&&new Date()>t;
-    dl=`<div class="codead">Call by <b>${esc(lbl)}</b> ${coOff?'tomorrow':'today'} — 1 hour before your ${esc(t12(sh))} shift.${past?' <span style="color:var(--amber)">That time has passed: calling now adds ½ pt unless it was something unforeseen.</span>':''}</div>`;}
-  $('coBody').innerHTML=
-    (hv?`<div class="cohv"><b>${esc(hv)}</b> — ${coOff?'tomorrow':'today'} is a high-volume day, so points are doubled.</div>`:'')+
-    `<div class="cobox" style="--wc:${col}">${dup?'You already logged an absence for this day.':`An absence ${coOff?'tomorrow':'today'} adds <b>+${num(hi.pts)}</b>${hi.consec?' (consecutive)':''}${hi.hv?' (×2)':''}. You\u2019d be at <b>${num(w.total)}</b> / ${max} — <span class="lv" style="color:${col}">${esc(lv)}</span>.<br><span class="sub">Calling in late adds ½ more (${num(lateHyp.total)} total).</span>`}</div>`+
-    `<div class="codl"><label for="coShift">Shift starts</label><input type="time" id="coShift" value="${esc(sh||'')}"></div>${dl}`+
-    (tel?`<a class="cocall" href="tel:${esc(tel)}">${PHONE_SVG}Call ${esc(who)}</a>`
-      :`<p class="sub" style="margin-top:14px">Add the number you call in <b>Settings → Profile</b> to call from here. It only opens your dialer — you still press call.</p>`)+
-    (dup?'':`<button class="colog" data-co="log">Log the absence for ${coOff?'tomorrow':'today'}…</button>`);
+  const tags=[];if(hv)tags.push(`<span class="wtag">${esc(hv)} ×2</span>`);if(hi.consec)tags.push('<span class="wtag c">Consecutive day ½</span>');
+  // summary card
+  let h=dup?`<div class="wout"><div class="wrow" style="border:0">You already logged an absence for ${esc(fmt(n,{weekday:'long',month:'short',day:'numeric'}))}.</div></div>`
+   :`<div class="wout" style="--wc:${col}"><div class="whead">Absence · ${esc(fmt(n,{weekday:'short',month:'short',day:'numeric'}))} ${tags.join('')}</div>
+     <div class="wtot"><span class="from">${num(b.total)}</span><span class="arr">→</span><span class="to">${num(w.total)}</span><span class="of">/ ${max} pts</span><span class="add">+${num(hi.pts)}</span></div>
+     <div class="wbar"><i class="b" style="width:${Math.min(100,w.total/max*100)}%"></i><i class="a" style="width:${Math.min(100,b.total/max*100)}%"></i></div>
+     <div class="wrow"><span class="k">Standing</span><span><b style="color:${col}">${esc(lv)}</b></span></div>
+     ${hv?`<div class="wrow"><span class="k">Heads-up</span><span class="warn">${esc(hv)} — points are doubled ${day}.</span></div>`:''}
+     <div class="wrow"><span class="k">If you call late</span><span>+½ more → <b style="color:${colL}">${num(lateT)}</b>${lvL!==lv?` · ${esc(lvL)}`:''}</span></div></div>`;
+  // deadline card
+  let dl='<span class="sub">Add your shift start to see your call-in deadline.</span>',past=false;
+  if(sh){const [hh,mm]=sh.split(':').map(Number);const t=new Date();t.setHours(hh-1,mm,0,0);past=coOff===0&&new Date()>t;
+    dl=`<div class="cotime${past?' late':''}">${esc(t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</div><div class="sub">Call by then ${day} — 1 hour before your shift.${past?'<br><span class="warn">That time has passed. Calling now adds ½ pt unless it was something unforeseen.</span>':''}</div>`}
+  h+=`<div class="cocard"><div class="cohd"><span>Call-in deadline</span><label>Shift <input type="time" id="coShift" value="${esc(sh||'')}"></label></div>${dl}</div>`;
+  // actions pinned to bottom
+  h+=`<div class="coact">`+(tel?`<a class="cocall" href="tel:${esc(tel)}">${PHONE_SVG}Call ${esc(who)}</a>`
+      :`<p class="sub" style="margin:0 0 8px;text-align:center">Add the number you call in <b>Settings → Profile</b> to call from here.</p>`)+
+     (dup?'':`<button class="colog" data-co="log">Log the absence for ${day}…</button>`)+`</div>`;
+  $('coBody').innerHTML=h;
 }
 $('coLink').onclick=()=>{coOff=0;coAsk=false;$('coDay').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='0'));$('coSheet').classList.add('open');renderCallout()};
 $('coDay').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;coOff=+b.dataset.v;coAsk=false;$('coDay').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCallout()});

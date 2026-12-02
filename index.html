@@ -153,6 +153,15 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .snote{font-size:13px;color:var(--mute);margin-top:4px}.snote:empty{display:none}
 .orient{display:inline-block;margin-left:6px;font-size:12px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);font-weight:600;vertical-align:1px}
 .panel input.wide{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
+/* anniversary */
+.anniv{position:relative;overflow:hidden;display:none;border-radius:18px;padding:18px 48px 18px 18px;margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 30%,var(--card)),var(--card) 75%);border:1px solid color-mix(in srgb,var(--teal) 50%,var(--line))}
+.anniv.on{display:block}
+.anniv h3{margin:0 0 4px;font-size:20px;line-height:1.2}.anniv p{margin:0;font-size:14px;color:var(--mute)}
+.anniv .yr{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:12px;background:var(--teal);color:var(--on);font-weight:800;font-size:20px;float:left;margin:2px 14px 4px 0}
+.anniv .close{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:16px;border-radius:10px}
+.anniv i{position:absolute;top:-12px;width:7px;height:12px;border-radius:2px;opacity:0;animation:conf 2.6s ease-out forwards}
+@keyframes conf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(150px) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.anniv i{display:none}}
 /* submit bar */
 .quick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on)}
 .quick button[aria-pressed=true] small{color:var(--on);opacity:.85}
@@ -209,6 +218,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </header>
 
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
+  <section class="anniv" id="anniv" aria-live="polite"></section>
   <section class="card hero" id="hero">
     <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
     <div class="row"><span class="big" id="pts">0</span><span class="of" id="ofMax">/ 10</span></div>
@@ -610,9 +620,9 @@ function renderPrefs(){
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
-$('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render()});
+$('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render();renderAnniv()});
 const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
-$('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello()});
+$('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
 $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setPref('accent',b.dataset.a)});
 $('openSet').onclick=()=>{renderDays();renderPrefs();$('sheet').classList.add('open')};
@@ -624,6 +634,29 @@ $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
+// Work anniversary: shows on the day and for the week after; dismissible per year
+function annivInfo(){
+  const st=db.prefs.start;if(!st)return null;
+  const [sy,sm,sd]=st.split('-').map(Number);
+  const y=now.getFullYear();
+  for(const Y of [y,y-1]){               // Feb 29 starts celebrate Feb 28 in other years
+    const last=new Date(Date.UTC(Y,sm,0)).getUTCDate(),day=Math.round(Date.UTC(Y,sm-1,Math.min(sd,last))/DAY),years=Y-sy;
+    if(years>=1&&T>=day&&T-day<7)return{years,day,since:dn(st)};
+  }
+  return null;
+}
+const ANNIV_MSG=['Thanks for everything you bring to the team.','Here\u2019s to many more.','Your hard work doesn\u2019t go unnoticed.','Proud of the years you\u2019ve put in.'];
+function renderAnniv(){
+  const a=annivInfo(),el=$('anniv'),key='attendance.anniv';
+  if(!a||store.get(key)===String(a.day)){el.classList.remove('on');el.innerHTML='';return}
+  const nm=db.prefs.name?`, ${esc(db.prefs.name)}`:'';
+  const ord=a.years===1?'1-year':`${a.years}-year`;
+  const line=a.years%5===0?`${a.years} years is a big milestone. Congratulations.`:ANNIV_MSG[a.years%ANNIV_MSG.length];
+  const conf=matchMedia('(prefers-reduced-motion: reduce)').matches?'':Array.from({length:22},(_,k)=>`<i style="left:${4+k*4.3}%;background:${['var(--teal)','var(--amber)','#fff','var(--blue)'][k%4]};animation-delay:${(k%7)*0.12}s"></i>`).join('');
+  el.innerHTML=`${conf}<span class="yr">${a.years}</span><h3>Happy ${ord} work anniversary${nm}!</h3><p>${a.day===T?'Today marks':esc(short(a.day))+' marked'} ${a.years===1?'one year':a.years+' years'} since you started on ${esc(fmt(a.since))}. ${line}</p><button class="close" aria-label="Dismiss">✕</button>`;
+  el.classList.add('on');
+  el.querySelector('.close').onclick=()=>{store.set(key,String(a.day));renderAnniv()};
+}
 // Import mode: entries are staged (saved, but not counted) until Finish
 const kindOf=x=>x.type==='consec'?'absence':x.type;
 const sameAs=(a,b)=>a.date===b.date&&kindOf(a)===kindOf(b);
@@ -665,7 +698,7 @@ $('iFinish').onclick=()=>{
   staged=[];saveStaged();save();$('imp').classList.remove('open');tab='all';renderImp();render();
   toast(`Imported ${n-skipped} entr${n-skipped===1?'y':'ies'}${skipped?` · skipped ${skipped} already recorded`:''}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()});
 };
-renderImp();
+renderImp();renderAnniv();
 new MutationObserver(()=>document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'))).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();

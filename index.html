@@ -394,6 +394,7 @@ html[data-theme=light] .cpay{color:#059669}
 .dri i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--k)}
 .dri span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .dri small{flex:none;color:var(--mute);font-size:12.5px}
+.wmiss{display:flex;align-items:center;gap:8px;padding:2px 0}.wmiss i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--k)}.wmiss small{color:var(--mute)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -1033,10 +1034,12 @@ function renderWhatIf(){
   const crossed=lvB!==lv;
   const rows=[];
   rows.push(['Standing',`<b style="color:${col}">${esc(lv)}</b>${crossed?` <span class="${col==='var(--red)'?'bad':'warn'}">(from ${esc(lvB)})</span>`:''}${nextStep&&w.total<nextStep?`<br>${ptw(nextStep-w.total)} until ${esc(stepName)}`:''}`]);
+  if(X('calrem')&&db.prefs.cal&&typeof itemsOn==='function'){const its=itemsOn(n).filter(x=>x.kind!=='off');
+    if(its.length)rows.push([wTy==='absence'||wTy==='ncns'?'You\u2019d miss':'That day',its.map(x=>`<span class="wmiss"><i style="--k:${colOf(x)}"></i>${esc(titleOf(x))}${x.time?` <small>${esc(t12(x.time))}</small>`:''}</span>`).join('')])}
   if(max===10&&wTy==='ncns'&&w.active.filter(a=>a.type==='ncns').length>=2)rows.push(['Warning','<span class="bad">This would be a 2nd no-show within 12 months — grounds for separation.</span>']);
   if(max===5&&wTy==='ncns')rows.push(['Warning','<span class="bad">A no-show during orientation is grounds for separation.</span>']);
   rows.push(['Roll-off clock',!fb&&!fw?'Nothing scheduled to come off.':(fb&&fw&&fb.day===fw.day)?`No change — still ${esc(short(fb.day))}.`
-    :`Your 60-day count restarts on ${esc(short(n))}. Next roll-off moves <b>${fb?esc(short(fb.day)):'—'} → ${fw?esc(short(fw.day)):'—'}</b>${fb&&fw?` (${Math.abs(fw.day-fb.day)} day${Math.abs(fw.day-fb.day)===1?'':'s'} ${fw.day>fb.day?'later':'sooner'})`:''}.`]);
+    :!fb?`Starts a 60-day count on ${esc(short(n))}. First roll-off would be <b>${esc(short(fw.day))}</b>.`:`Your 60-day count restarts on ${esc(short(n))}. Next roll-off moves <b>${esc(short(fb.day))} → ${fw?esc(short(fw.day)):'—'}</b>${fb&&fw?` (${Math.abs(fw.day-fb.day)} day${Math.abs(fw.day-fb.day)===1?'':'s'} ${fw.day>fb.day?'later':'sooner'})`:''}.`]);
   rows.push(['This point',ownOff&&ownOff.why==='12-month'?`Stays until <b>${esc(short(ownOff.day))}</b> (12-month anniversary).`:ownOff?`Would come off around <b>${esc(short(ownOff.day))}</b>${ownOff.why==='60-day'?' if you stay clean':' (12-month anniversary)'}, and no later than ${esc(short(plusYear(n)))}.`:`Stays until ${esc(short(plusYear(n)))} (12-month anniversary).`]);
   if(n>T)rows.push(['Note',`Totals are as of ${esc(short(n))}, counting roll-offs between now and then.`]);
   $('wRes').innerHTML=dup?`<div class="wout"><div class="wrow" style="border:0">You already have a ${esc(TYPES[wTy].name.toLowerCase())} logged on ${esc(short(n))}.</div></div>`

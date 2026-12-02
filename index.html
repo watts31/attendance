@@ -354,6 +354,16 @@ html[data-theme=light] .rs.done{color:#059669}
 .tbody{flex:1;min-width:0}.tdate{font-weight:600;font-size:14.5px}.tdate small{color:var(--mute);font-weight:400;margin-left:4px}
 .tdesc{font-size:13px;color:var(--mute)}
 .tpts{flex:none;text-align:right;line-height:1.2}.tpts span{display:block;font-size:12px;color:#34d399;font-weight:700}.tpts b{font-size:18px}
+/* panels */
+.recbox{margin-top:22px;padding:14px 12px 12px;border-radius:20px;background:color-mix(in srgb,var(--ink) 4%,var(--bg));border:1px solid color-mix(in srgb,var(--teal) 14%,var(--line))}
+html[data-theme=light] .recbox{background:color-mix(in srgb,var(--ink) 3%,var(--bg))}
+.recbox .rhead h2{margin:0 2px 10px}
+.recbox .tabs{margin-bottom:4px}
+.recbox .rmon:first-child{margin-top:4px}
+.recbox .empty{padding:18px 8px}
+.pktabs{margin-bottom:12px}
+#paneEO .recbox,#utoSec .recbox{margin-top:12px}
+#vPerks .rgroup{margin-top:2px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -480,6 +490,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
+  <div class="recbox" id="recBox">
   <div class="rhead"><h2>Record</h2><span id="recSum"></span></div>
   <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
   <div class="tabs" role="tablist" id="tabs">
@@ -489,17 +500,21 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
   <div id="list"></div>
   </div>
+  </div>
   <div id="vPerks" hidden>
   <div id="perkSec"><h2>Surveillance Perks</h2>
+  <div class="tabs pktabs" id="pkTabs" hidden><button data-p="eo" aria-selected="true">Early-Out</button><button data-p="uto" aria-selected="false">UTO</button></div>
+  <div id="paneEO">
   <section class="card">
     <div class="ptitle">Early-Out</div>
     <div class="plbl"><span class="lbl" id="perkLbl"></span><strong id="perkLeft"></strong></div>
     <div class="pdots" id="perks"></div>
     <div class="perkrow"><input type="date" id="perkDate" aria-label="Perk date"><button id="usePerk">Use one</button></div>
   </section>
-  <div id="perkLog"></div>
+  <div class="recbox"><div class="rhead"><h2>History</h2><span id="perkSum"></span></div><div id="perkLog"></div></div>
+  </div>
   <div id="utoSec" hidden>
-  <section class="card" style="margin-top:4px">
+  <section class="card">
     <div class="ptitle">Unpaid Time Off (UTO)</div>
     <div class="plbl"><span class="lbl" id="utoLbl"></span><strong id="utoLeft"></strong></div>
     <div class="pdots" id="utoDots"></div>
@@ -510,7 +525,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="usum" id="utoSum"></div>
     <div class="perkrow" style="margin-top:10px"><button id="useUto" style="flex:1">Add UTO</button></div>
   </section>
-  <div id="utoLog"></div>
+  <div class="recbox"><div class="rhead"><h2>History</h2><span id="utoSum2"></span></div><div id="utoLog"></div></div>
   </div>
   </div>
 
@@ -904,12 +919,26 @@ function render(){
   $('perkLbl').textContent=`Left in ${YR} · no points`;$('perkLeft').textContent=`${Math.max(0,PM-used)} of ${PM}`;
   const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   $('perks').innerHTML=Array.from({length:Math.max(PM,used)},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
-  $('perkLog').innerHTML=[...yp].reverse().map((p,k)=>`<div class="item"><span class="dot"></span><div><div class="t">Early out #${used-k}</div><div class="d">${esc(fmt(dn(p),{weekday:'long',month:'short',day:'numeric',year:'numeric'}))}</div></div><div class="pts">perk</div><button class="x" data-perk="${esc(p)}" aria-label="Remove">✕</button></div>`).join('');
+  $('perkSum').textContent=used?`${used} used`:'';
+  $('perkLog').innerHTML=used?`<div class="rgroup">${[...yp].reverse().map((p,k)=>pkRow('perk:'+p,dn(p),`Early out #${used-k}`,fmt(dn(p),{weekday:'long',month:'short',day:'numeric'}),'Perk','Remove this early-out?')).join('')}</div>`:'<div class="empty">No early-outs used yet this year.</div>';
   const pd=$('perkDate').value;$('usePerk').disabled=!pd||(pd.startsWith(YR)&&used>=PM)||db.perks.includes(pd);
   renderUto(CK);
   renderList(s,f);
 }
 
+let pkOpen=null,pkAsk=null,pkPane='eo';
+function pkRow(key,n,title,sub,pill,q){
+  const open=pkOpen===key,d=new Date(n*DAY);
+  return `<div class="ritem${open?' open':''}" style="--c:var(--teal)"><button class="rmain" data-pk="${esc(key)}" aria-expanded="${open}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">${esc(title)}</span><span class="rs">${esc(sub)}</span></span><span class="rpts">${esc(pill)}</span>${CHEV}</button>${open?`<div class="rdet"><div class="ract">${pkAsk===key?`<span class="sp">${esc(q)}</span><button class="ghost" data-pkno>Cancel</button><button class="del" data-pkyes="${esc(key)}">Remove</button>`:`<span class="sp">No points · ${esc(fmt(n,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}</span><button class="rdel" data-pkdel="${esc(key)}">Remove</button>`}</div></div>`:''}</div>`;
+}
+function pkClick(e){const g=q=>e.target.closest(q);
+  if(g('[data-pkdel]')){pkAsk=g('[data-pkdel]').dataset.pkdel;render();return}
+  if(g('[data-pkno]')){pkAsk=null;render();return}
+  if(g('[data-pkyes]')){const k=g('[data-pkyes]').dataset.pkyes;pkAsk=null;pkOpen=null;
+    if(k.startsWith('perk:')){const d=k.slice(5),i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Early-out removed',()=>{db.perks.push(d);save();render()})}}
+    else{const d=k.slice(4),u=db.uto.find(x=>x.d===d);if(u){db.uto=db.uto.filter(x=>x!==u);save();render();toast('UTO removed',()=>{db.uto.push(u);save();render()})}}
+    return}
+  if(g('[data-pk]')){const k=g('[data-pk]').dataset.pk;pkOpen=pkOpen===k?null:k;pkAsk=null;render()}}
 // UTO: up to 5 occurrences per calendar year (counted by first day), each 1–5 consecutive calendar days. No points.
 let utoN=1;
 const utoDays=(d,n)=>Array.from({length:n},(_,k)=>dn(d)+k);
@@ -923,7 +952,9 @@ function utoCheck(d,n){
   return '';
 }
 function renderUto(CK){
-  $('utoSec').hidden=!db.prefs.uto;if(!db.prefs.uto)return;
+  const uOn=!!db.prefs.uto;if(!uOn)pkPane='eo';
+  $('pkTabs').hidden=!uOn;$('pkTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===pkPane));
+  $('paneEO').hidden=pkPane!=='eo';$('utoSec').hidden=!uOn||pkPane!=='uto';if(!uOn)return;
   const yu=db.uto.filter(u=>u.d.startsWith(YR)).sort((a,b)=>a.d<b.d?-1:1),used=yu.length;
   $('utoLbl').textContent=`Left in ${YR} · no points`;$('utoLeft').textContent=`${Math.max(0,5-used)} of 5`;
   $('utoDots').innerHTML=Array.from({length:5},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
@@ -935,9 +966,10 @@ function renderUto(CK){
   $('utoSum').className='usum'+(err&&d?' bad':'');
   $('useUto').disabled=!!err;
   const o={month:'short',day:'numeric'};
-  $('utoLog').innerHTML=[...yu].reverse().map((u,k)=>{const days=utoDays(u.d,u.n),st=days[0],en=days[days.length-1];
-    const range=u.n===1?fmt(st,{weekday:'long',month:'short',day:'numeric',year:'numeric'}):`${fmt(st,o)} – ${fmt(en,o)}, ${fmt(en,{year:'numeric'})}`;
-    return `<div class="item"><span class="dot"></span><div><div class="t">UTO #${used-k}</div><div class="d">${esc(range)}</div></div><div class="pts">${u.n} day${u.n>1?'s':''}</div><button class="x" data-uto="${esc(u.d)}" aria-label="Remove">✕</button></div>`}).join('');
+  $('utoSum2').textContent=used?`${used} used`:'';
+  $('utoLog').innerHTML=used?`<div class="rgroup">${[...yu].reverse().map((u,k)=>{const days=utoDays(u.d,u.n),st=days[0],en=days[days.length-1];
+    const range=u.n===1?fmt(st,{weekday:'long',month:'short',day:'numeric'}):`${fmt(st,o)} – ${fmt(en,o)}`;
+    return pkRow('uto:'+u.d,st,`UTO #${used-k}`,range,`${u.n} day${u.n>1?'s':''}`,'Remove this UTO?')}).join('')}</div>`:'<div class="empty">No UTO logged yet this year.</div>';
 }
 const LV=(t,max)=>max===5?(t>=5?['5 points during orientation — separation level','var(--red)']:t>0?[`Orientation — ${ptw(5-t)} before the limit`,'var(--amber)']:['Orientation — clean','#34d399'])
   :t>=10.5?['Separation level','var(--red)']:t>=10?['Final written warning','var(--red)']:t>=8?['Written warning level','var(--red)']:t>=6?['Documented coaching level','var(--amber)']:['Good standing','#34d399'];
@@ -1090,9 +1122,9 @@ $('utoDate').addEventListener('change',render);
 $('utoLen').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){utoN=+b.dataset.n;render()}});
 $('useUto').addEventListener('click',()=>{const d=$('utoDate').value;if(utoCheck(d,utoN))return;const u={d,n:utoN};db.uto.push(u);save();render();
   toast(`UTO added · ${short(dn(d))}${utoN>1?' – '+short(utoEnd(u)):''}`,()=>{db.uto=db.uto.filter(x=>x!==u);save();render()})});
-$('utoLog').addEventListener('click',e=>{const b=e.target.closest('[data-uto]');if(!b)return;const u=db.uto.find(x=>x.d===b.dataset.uto);if(!u)return;
-  db.uto=db.uto.filter(x=>x!==u);save();render();toast('UTO removed',()=>{db.uto.push(u);save();render()})});
-$('perkLog').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
+$('utoLog').addEventListener('click',pkClick);
+$('pkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pkPane=b.dataset.p;pkOpen=null;pkAsk=null;render()});
+$('perkLog').addEventListener('click',pkClick);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;openRow=null;noteId=null;render()});
 $('list').addEventListener('click',e=>{
   const g=q=>e.target.closest(q);

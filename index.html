@@ -1386,8 +1386,8 @@ $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 const CK_={pto:'#60a5fa',uto:'#a78bfa',event:'#fbbf24',meeting:'#34d399'};
 const CN_={pto:'PTO',uto:'UTO',event:'Event',meeting:'Meeting'};
 const CUSTC={slate:'#94a3b8',pink:'#f472b6',orange:'#fb923c',red:'#f87171',cyan:'#22d3ee',lime:'#a3e635'};
-const colOf=it=>it.kind==='custom'?(CUSTC[it.color]||CUSTC.slate):colOf(it);
-const nameOf=it=>it.kind==='custom'?(it.label||'Other'):nameOf(it);
+const colOf=it=>it.kind==='custom'?(CUSTC[it.color]||CUSTC.slate):CK_[keyOf(it)];
+const nameOf=it=>it.kind==='custom'?(it.label||'Other'):CN_[keyOf(it)];
 const REPK=k=>k==='meeting'||k==='custom';
 const ST_={sub:'Submitted',ok:'Approved',no:'Denied'};
 const REP_={'':'Never',w1:'Weekly',w2:'Every 2 weeks',m1:'Monthly',mw:'Monthly'};

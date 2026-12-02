@@ -262,6 +262,13 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .noted textarea{min-height:64px;font-family:inherit;font-size:15px}
 .noted .btns{justify-content:flex-end}.noted .btns button{height:38px;padding:0 14px}
 .bnote+.bnote{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+/* settings tabs */
+#sheet .panel{height:82vh;max-height:92vh;padding-top:12px}
+.stabs{position:sticky;top:-12px;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 6px;padding:8px 18px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:14px;font-weight:600}
+.stabs button[aria-selected=true]{background:var(--at);border-color:var(--teal);color:var(--ai)}
+.spane>h4:first-child{margin-top:10px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -488,28 +495,33 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
 <div class="sheet" id="sheet">
   <div class="panel" role="dialog" aria-label="Settings">
     <div style="display:flex;align-items:center"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="stabs" id="sTabs" role="tablist"><button role="tab" data-s="profile" aria-selected="true">Profile</button><button role="tab" data-s="look" aria-selected="false">Look</button><button role="tab" data-s="features" aria-selected="false">Features</button><button role="tab" data-s="data" aria-selected="false">Backup</button><button role="tab" data-s="rules" aria-selected="false">Rules</button></div>
+    <section class="spane" data-pane="profile">
     <h4>Your name</h4>
     <div class="srow"><input class="txt" id="pName" placeholder="Shown at the top (optional)" maxlength="30" autocomplete="given-name"></div>
     <h4>Start date</h4>
     <input type="date" class="wide" id="pStart" aria-label="Start date">
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
-    <h4>Surveillance perks</h4>
-    <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
-    <h4>Extras</h4>
-    <p class="sub" style="margin:0 0 8px">All off until you turn them on.</p>
-    <div id="xList"></div>
-    <h4>Calendar</h4>
-    <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
+    <h4>Regular days off</h4>
+    <p class="sub" style="margin:0 0 8px">Absences on either side of these days count as consecutive.</p>
+    <div class="days" id="days"></div>
+    </section>
+    <section class="spane" data-pane="look" hidden>
     <h4>Appearance</h4>
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
     <div class="swatches" id="pAccent"></div>
-    <h4>Regular days off</h4>
-    <p class="sub" style="margin:0 0 8px">Absences on either side of these days count as consecutive.</p>
-    <div class="days" id="days"></div>
-    <h4>Import past entries</h4>
-    <p class="sub" style="margin:0 0 8px">Add your old points in any order. Nothing is calculated until you tap Finish.</p>
-    <div class="btns"><button class="ghost" id="openImp">Start import</button></div>
+    </section>
+    <section class="spane" data-pane="features" hidden>
+    <h4>Surveillance perks</h4>
+    <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
+    <h4>Calendar</h4>
+    <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
+    <h4>Extras</h4>
+    <p class="sub" style="margin:0 0 8px">All off until you turn them on.</p>
+    <div id="xList"></div>
+    </section>
+    <section class="spane" data-pane="data" hidden>
     <h4>Backup</h4>
     <p class="sub" style="margin:0 0 10px">Everything lives on this phone only. Save a backup file now and then — it goes to your Downloads folder.</p>
     <div class="bkfile">
@@ -523,6 +535,11 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <div class="btns" style="margin:8px 0"><button class="ghost" id="copyBk">Copy backup code</button><button class="ghost" id="restoreBk">Restore from code</button></div>
       <textarea id="bk" placeholder="Paste a backup code here, then tap Restore"></textarea>
     </details>
+    <h4>Import past entries</h4>
+    <p class="sub" style="margin:0 0 8px">Add your old points in any order. Nothing is calculated until you tap Finish.</p>
+    <div class="btns"><button class="ghost" id="openImp">Start import</button></div>
+    </section>
+    <section class="spane" data-pane="rules" hidden>
     <h4>How points work</h4>
     <ul class="rules">
       <li>Absence 1 pt · each consecutive day after ½ pt (worked out automatically, including across your days off)</li>
@@ -536,6 +553,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <li>First 90 days: 5 pts, or one no-show, = grounds for separation</li>
       <li>No points for jury duty, bereavement, approved leave/FMLA, military leave, on-the-job injury, pre-approved PTO, or other legally protected time — just don’t log those</li>
     </ul>
+    </section>
   </div>
 </div>
 
@@ -901,7 +919,10 @@ const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs()
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
 $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setPref('accent',b.dataset.a)});
-$('openSet').onclick=()=>{renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
+let sTab='profile';
+function showSTab(k){sTab=k;document.querySelectorAll('#sTabs [data-s]').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===k));document.querySelectorAll('#sheet .spane').forEach(p=>p.hidden=p.dataset.pane!==k);const pn=$('sheet').querySelector('.panel');if(pn)pn.scrollTop=0}
+$('sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){showSTab(b.dataset.s);b.scrollIntoView({inline:'nearest',block:'nearest'})}});
+$('openSet').onclick=()=>{showSTab(sTab);renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};
 function normBackup(v){

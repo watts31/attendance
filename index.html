@@ -374,7 +374,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
 
   <div class="grid2">
     <div class="card"><div class="lbl">Clean days</div><div class="val" id="clean">0</div><div class="sub" id="cleanSub"></div></div>
-    <div class="card"><div class="lbl">Next roll-off</div><div class="val" id="next">—</div><div class="sub" id="nextSub"></div></div>
+    <div class="card"><div class="lbl" id="nextLbl">Next roll-off</div><div class="val" id="next">—</div><div class="sub" id="nextSub"></div></div>
   </div>
 
   <h2>Log incident</h2>
@@ -738,8 +738,11 @@ function render(){
   if(s.lastInc!==null){$('clean').textContent=T-s.lastInc;$('cleanSub').textContent='since '+short(s.lastInc)}
   else{$('clean').textContent='—';$('cleanSub').textContent='no incidents'}
   const nx=f.log.find(l=>l.day>T);
-  if(nx){$('next').textContent='−'+num(nx.pts);$('nextSub').textContent=`${short(nx.day)}${X('miles')?` · in ${nx.day-T} day${nx.day-T===1?'':'s'}`:''} · ${short(nx.item.day)} ${nx.why==='60-day'?'(60 clean days)':'(12 months)'}`}
-  else{$('next').textContent='—';$('nextSub').textContent='nothing on record'}
+  const why=x=>x.why==='60-day'?'60 clean days':'12-month anniversary';
+  if(nx&&X('miles')){const d=nx.day-T;$('nextLbl').textContent='Next roll-off in';$('next').textContent=d===1?'1 day':`${d} days`;
+    $('nextSub').textContent=`−${num(nx.pts)} pt${nx.pts===1?'':'s'} on ${short(nx.day)} · ${short(nx.item.day)} ${TYPES[nx.item.type].name.toLowerCase()} (${why(nx)})`}
+  else if(nx){$('nextLbl').textContent='Next roll-off';$('next').textContent='−'+num(nx.pts);$('nextSub').textContent=`${short(nx.day)} · ${short(nx.item.day)} ${nx.why==='60-day'?'(60 clean days)':'(12 months)'}`}
+  else{$('nextLbl').textContent='Next roll-off';$('next').textContent='—';$('nextSub').textContent='nothing on record'}
   if(typeof renderWhatIf==='function')renderWhatIf();
   // quick-add hint
   const pa=preview({date:sel(),type:'absence'});

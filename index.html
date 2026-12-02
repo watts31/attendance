@@ -271,6 +271,7 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .spane>h4:first-child{margin-top:10px}
 .wlink{display:block;width:100%;margin-top:10px;padding:6px 2px;border:0;background:none;text-align:left;color:var(--ai);font-size:14px;font-weight:600}
 .wlink span{color:var(--mute);font-weight:400;margin-left:4px}
+.grid2.one{grid-template-columns:minmax(0,1fr)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -366,7 +367,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
   <div id="vPoints">
   <section class="anniv" id="anniv" aria-live="polite"></section>
-  <div class="stand" id="stand" role="status"><span class="sdot"></span><div><b id="status"></b><small id="snote"></small></div></div>
+  <div class="stand" id="stand" role="status" data-hide="banner"><span class="sdot"></span><div><b id="status"></b><small id="snote"></small></div></div>
   <section class="card hero" id="hero">
     <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
     <div class="row"><span class="big" id="pts">0</span><span class="of" id="ofMax">/ 10</span></div>
@@ -374,9 +375,9 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="mlab" id="mlab"></div>
   </section>
 
-  <div class="grid2">
-    <div class="card"><div class="lbl">Clean days</div><div class="val" id="clean">0</div><div class="sub" id="cleanSub"></div></div>
-    <div class="card"><div class="lbl" id="nextLbl">Next roll-off</div><div class="val" id="next">—</div><div class="sub" id="nextSub"></div></div>
+  <div class="grid2" id="grid2">
+    <div class="card" data-hide="clean"><div class="lbl">Clean days</div><div class="val" id="clean">0</div><div class="sub" id="cleanSub"></div></div>
+    <div class="card" data-hide="next"><div class="lbl" id="nextLbl">Next roll-off</div><div class="val" id="next">—</div><div class="sub" id="nextSub"></div></div>
   </div>
 
   <h2>Log incident</h2>
@@ -435,7 +436,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
         <div class="cmonth" id="calTitle"></div>
         <button class="ctoday" id="calToday">Today</button>
         <button class="cnav" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
-      <div class="cdow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="cdow" id="calDow"></div>
       <div class="calgrid" id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
     </section>
@@ -514,11 +515,17 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
     <div class="swatches" id="pAccent"></div>
+    <h4>Text size</h4>
+    <div class="segs" id="pText"><button data-v="n">Normal</button><button data-v="l">Large</button><button data-v="xl">Extra large</button></div>
+    <h4>Show on Points</h4>
+    <p class="sub" style="margin:0 0 8px">Untick anything you don’t want to see.</p>
+    <div id="hideList"></div>
     </section>
     <section class="spane" data-pane="features" hidden>
     <h4>Surveillance perks</h4>
     <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
     <h4>Calendar</h4>
+    <label class="chk"><input type="checkbox" id="pMon"><span>Week starts on Monday<small>For the Calendar tab</small></span></label>
     <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
     <h4>Extras</h4>
     <p class="sub" style="margin:0 0 8px">All off until you turn them on.</p>
@@ -665,10 +672,11 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',forest:'#15803d',lime:'#a3e635',gold:'#facc15',bronze:'#b45309',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},text:'n',hide:{},mon:false,...(db.prefs||{})};
 if(!Array.isArray(db.uto))db.uto=[];
 if(!Array.isArray(db.cal))db.cal=[];
 if(!db.prefs.x||typeof db.prefs.x!=='object')db.prefs.x={};
+if(!db.prefs.hide||typeof db.prefs.hide!=='object')db.prefs.hide={};
 const X=k=>k==='miles'||!!db.prefs.x[k];   // roll-off countdown is always on
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
@@ -682,6 +690,9 @@ function applyPrefs(){
   R.setProperty('--on',L<.22?'#ffffff':'#0b0e14');
   R.setProperty('--ai',light?(L>.35?`color-mix(in srgb,${hex} 58%,#000)`:hex):(L<.12?`color-mix(in srgb,${hex} 55%,#fff)`:L<.22?`color-mix(in srgb,${hex} 75%,#fff)`:hex));
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f3f5f9':'#0b0e14';
+  document.documentElement.style.zoom={n:1,l:1.12,xl:1.25}[p.text]||1;
+  const hd=p.hide||{};document.querySelectorAll('[data-hide]').forEach(el=>el.hidden=!!hd[el.dataset.hide]);
+  const gr=document.getElementById('grid2');if(gr){gr.hidden=!!(hd.clean&&hd.next);gr.classList.toggle('one',!!(hd.clean^hd.next))}
 }
 applyPrefs();if(mq&&mq.addEventListener)mq.addEventListener('change',applyPrefs);
 function save(){store.set(KEY,JSON.stringify(db))}
@@ -734,7 +745,7 @@ function render(){
   const ticks=ori?[]:[[6,'Coaching'],[8,'Written'],[10,'Final']];
   $('meter').querySelectorAll('b').forEach(x=>x.remove());
   ticks.forEach(([v])=>{const b=document.createElement('b');b.style.left=`calc(${v*10}% - 1px)`;$('meter').appendChild(b)});
-  $('mlab').innerHTML=ticks.map(([v,l])=>`<span style="left:${v===10?'calc(100% - 14px)':v*10+'%'}">${v} ${l}</span>`).join('');
+  const big=(db.prefs.text||'n')!=='n';$('mlab').innerHTML=ticks.map(([v,l])=>`<span style="left:${v===10?`calc(100% - ${big?6:14}px)`:v*10+'%'}">${big?v:v+' '+l}</span>`).join('');
   $('mlab').style.display=ori?'none':'';
   $('status').textContent=msg;$('snote').textContent=note;
   $('stand').style.setProperty('--sc',c==='var(--ai)'?'#34d399':c);
@@ -911,7 +922,11 @@ function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" a
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
 const XOPTS=[['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
+const HIDES=[['banner','Status banner','Good standing / warning box at the top'],['clean','Clean days card',''],['next','Next roll-off card','']];
 function renderPrefs(){renderX();
+  $('pText').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(db.prefs.text||'n')));
+  $('hideList').innerHTML=HIDES.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-h="${k}" ${db.prefs.hide[k]?'':'checked'}><span>${t}${d?`<small>${d}</small>`:''}</span></label>`).join('');
+  $('pMon').checked=!!db.prefs.mon;
   const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pCal').checked=!!p.cal;$('pStart').value=p.start||'';$('pStart').max=todayStr;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
@@ -919,10 +934,13 @@ function renderPrefs(){renderX();
 $('xList').addEventListener('change',e=>{const k=e.target.dataset.x;if(!k)return;db.prefs.x={...db.prefs.x,[k]:e.target.checked};
   if(k==='miles'&&e.target.checked)store.set(ROLL,String(T));
   save();render();renderBell();});
+$('pText').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('text',b.dataset.v)});
+$('hideList').addEventListener('change',e=>{const k=e.target.dataset.h;if(!k)return;db.prefs.hide={...db.prefs.hide,[k]:!e.target.checked};save();applyPrefs()});
+$('pMon').addEventListener('change',e=>{db.prefs.mon=e.target.checked;save();if(curView==='cal')renderCal()});
 $('pUto').addEventListener('change',e=>setPref('uto',e.target.checked));
 $('pCal').addEventListener('change',e=>{setPref('cal',e.target.checked);syncTabs()});
 $('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render();renderAnniv()});
-const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
+const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();render();setHello();renderPrefs();render()};
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
 $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setPref('accent',b.dataset.a)});
@@ -1107,7 +1125,8 @@ function subOf(it,n){
   return p.join(' · ');
 }
 function renderCal(){
-  const first=Math.round(Date.UTC(calY,calM,1)/DAY),start=first-wd(first);
+  const mon=!!db.prefs.mon,first=Math.round(Date.UTC(calY,calM,1)/DAY),start=first-((wd(first)-(mon?1:0)+7)%7);
+  $('calDow').innerHTML=(mon?['M','T','W','T','F','S','S']:['S','M','T','W','T','F','S']).map(d=>`<span>${d}</span>`).join('');
   $('calTitle').textContent=new Date(Date.UTC(calY,calM,1)).toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'});
   let h='';
   for(let i=0;i<42;i++){

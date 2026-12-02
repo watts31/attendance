@@ -169,6 +169,11 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .confirmbar.on{display:flex}
 .qsum{flex:1;line-height:1.3}.qsum b{display:block;font-size:15px}.qsum span{font-size:13px;color:var(--mute)}
 .confirmbar .primary{height:44px;padding:0 18px}.confirmbar .ghost{min-height:44px;padding:0 12px}
+/* perks group */
+.ptitle{font-weight:700;font-size:17px;margin-bottom:6px}
+.ulen{grid-template-columns:repeat(5,minmax(0,1fr))}
+.usum{font-size:14px;color:var(--mute);margin-top:10px;min-height:20px}.usum.bad{color:var(--amber)}
+#utoLog .item{--c:var(--teal)}
 /* perk dots */
 .pdots{display:flex;gap:10px;margin:12px 0 2px}
 .pdots span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:var(--mute);font-size:14px;font-weight:600}
@@ -247,13 +252,28 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
-  <div id="perkSec"><h2>Surveillance Early-Out Perk</h2>
+  <div id="perkSec"><h2>Surveillance Perks</h2>
   <section class="card">
+    <div class="ptitle">Early-Out</div>
     <div class="plbl"><span class="lbl" id="perkLbl"></span><strong id="perkLeft"></strong></div>
     <div class="pdots" id="perks"></div>
     <div class="perkrow"><input type="date" id="perkDate" aria-label="Perk date"><button id="usePerk">Use one</button></div>
   </section>
   <div id="perkLog"></div>
+  <div id="utoSec" hidden>
+  <section class="card" style="margin-top:4px">
+    <div class="ptitle">Unpaid Time Off (UTO)</div>
+    <div class="plbl"><span class="lbl" id="utoLbl"></span><strong id="utoLeft"></strong></div>
+    <div class="pdots" id="utoDots"></div>
+    <label class="f" for="utoDate" style="margin-top:14px">First day off</label>
+    <input type="date" id="utoDate">
+    <label class="f" style="margin-top:12px">Consecutive days</label>
+    <div class="days ulen" id="utoLen"></div>
+    <div class="usum" id="utoSum"></div>
+    <div class="perkrow" style="margin-top:10px"><button id="useUto" style="flex:1">Add UTO</button></div>
+  </section>
+  <div id="utoLog"></div>
+  </div>
   </div>
 
   <h2>Record</h2>
@@ -303,6 +323,8 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <h4>Start date</h4>
     <input type="date" class="wide" id="pStart" aria-label="Start date">
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
+    <h4>Surveillance perks</h4>
+    <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
     <h4>Appearance</h4>
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
@@ -439,7 +461,8 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',green:'#22c55e',forest:'#15803d',lime:'#a3e635',gold:'#facc15',orange:'#f97316',bronze:'#b45309',red:'#ef4444',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',start:'',...(db.prefs||{})};
+db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,...(db.prefs||{})};
+if(!Array.isArray(db.uto))db.uto=[];
 save();
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
 function applyPrefs(){
@@ -531,9 +554,38 @@ function render(){
   $('perks').innerHTML=Array.from({length:Math.max(PM,used)},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
   $('perkLog').innerHTML=[...yp].reverse().map((p,k)=>`<div class="item"><span class="dot"></span><div><div class="t">Early out #${used-k}</div><div class="d">${esc(fmt(dn(p),{weekday:'long',month:'short',day:'numeric',year:'numeric'}))}</div></div><div class="pts">perk</div><button class="x" data-perk="${esc(p)}" aria-label="Remove">✕</button></div>`).join('');
   const pd=$('perkDate').value;$('usePerk').disabled=!pd||(pd.startsWith(YR)&&used>=PM)||db.perks.includes(pd);
+  renderUto(CK);
   renderList(s,f);
 }
 
+// UTO: up to 5 occurrences per calendar year (counted by first day), each 1–5 consecutive days. No points.
+let utoN=1;
+const utoEnd=u=>dn(u.d)+u.n-1;
+function utoCheck(d,n){
+  if(!d)return 'Pick the first day off.';
+  const st=dn(d),en=st+n-1,y=d.slice(0,4);
+  if(db.uto.filter(u=>u.d.startsWith(y)).length>=5)return `All 5 UTO occurrences used for ${y}.`;
+  const hit=db.uto.find(u=>st<=utoEnd(u)&&en>=dn(u.d));
+  if(hit)return `Overlaps UTO already logged for ${short(dn(hit.d))}.`;
+  return '';
+}
+function renderUto(CK){
+  $('utoSec').hidden=!db.prefs.uto;if(!db.prefs.uto)return;
+  const yu=db.uto.filter(u=>u.d.startsWith(YR)).sort((a,b)=>a.d<b.d?-1:1),used=yu.length;
+  $('utoLbl').textContent=`Left in ${YR} · no points`;$('utoLeft').textContent=`${Math.max(0,5-used)} of 5`;
+  $('utoDots').innerHTML=Array.from({length:5},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
+  $('utoLen').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-pressed="${n===utoN}">${n}</button>`).join('');
+  const d=$('utoDate').value,err=utoCheck(d,utoN);
+  if(d){const st=dn(d),en=st+utoN-1,o={weekday:'short',month:'short',day:'numeric'};
+    $('utoSum').textContent=err||(utoN===1?fmt(st,o):`${fmt(st,o)} – ${fmt(en,o)}`)+` · ${utoN} day${utoN>1?'s':''}`;}
+  else $('utoSum').textContent='';
+  $('utoSum').className='usum'+(err&&d?' bad':'');
+  $('useUto').disabled=!!err;
+  const o={month:'short',day:'numeric'};
+  $('utoLog').innerHTML=[...yu].reverse().map((u,k)=>{const st=dn(u.d),en=utoEnd(u);
+    const range=u.n===1?fmt(st,{weekday:'long',month:'short',day:'numeric',year:'numeric'}):`${fmt(st,o)} – ${fmt(en,o)}, ${fmt(en,{year:'numeric'})}`;
+    return `<div class="item"><span class="dot"></span><div><div class="t">UTO #${used-k}</div><div class="d">${esc(range)}</div></div><div class="pts">${u.n} day${u.n>1?'s':''}</div><button class="x" data-uto="${esc(u.d)}" aria-label="Remove">✕</button></div>`}).join('');
+}
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;
   let d=fmt(i.day)+(i.hv?` · ${i.hvWhy}`:'');
@@ -579,6 +631,13 @@ $('qSubmit').onclick=()=>{if(!qSel)return;const t=qSel;qSel=null;addEntry({type:
 $('date').addEventListener('change',render);
 $('perkDate').addEventListener('change',render);
 $('usePerk').addEventListener('click',()=>{const d=$('perkDate').value;if(!d)return;db.perks.push(d);save();render();toast(`Perk used · ${short(dn(d))}`,()=>{const i=db.perks.lastIndexOf(d);if(i>-1)db.perks.splice(i,1);save();render()})});
+$('utoDate').value=todayStr;
+$('utoDate').addEventListener('change',render);
+$('utoLen').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){utoN=+b.dataset.n;render()}});
+$('useUto').addEventListener('click',()=>{const d=$('utoDate').value;if(utoCheck(d,utoN))return;const u={d,n:utoN};db.uto.push(u);save();render();
+  toast(`UTO added · ${short(dn(d))}${utoN>1?' – '+short(dn(d)+utoN-1):''}`,()=>{db.uto=db.uto.filter(x=>x!==u);save();render()})});
+$('utoLog').addEventListener('click',e=>{const b=e.target.closest('[data-uto]');if(!b)return;const u=db.uto.find(x=>x.d===b.dataset.uto);if(!u)return;
+  db.uto=db.uto.filter(x=>x!==u);save();render();toast('UTO removed',()=>{db.uto.push(u);save();render()})});
 $('perkLog').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;render()});
 $('list').addEventListener('click',e=>{
@@ -616,10 +675,11 @@ const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
 function renderPrefs(){
-  const p=db.prefs;$('pName').value=p.name;$('pStart').value=p.start||'';$('pStart').max=todayStr;
+  const p=db.prefs;$('pName').value=p.name;$('pUto').checked=!!p.uto;$('pStart').value=p.start||'';$('pStart').max=todayStr;
   $('pTheme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.theme));
   $('pAccent').innerHTML=Object.entries(ACC).map(([k,v])=>`<button data-a="${k}" style="--s:${v}" aria-label="${k}" aria-pressed="${p.accent===k}"></button>`).join('');
 }
+$('pUto').addEventListener('change',e=>setPref('uto',e.target.checked));
 $('pStart').addEventListener('change',e=>{db.prefs.start=e.target.value;save();render();renderAnniv()});
 const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs();render()};
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
@@ -631,7 +691,7 @@ $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=
 $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   if(Array.isArray(v))v={entries:v.filter(e=>e.type!=='perk').map(({consec,...e})=>e),perks:v.filter(e=>e.type==='perk').map(e=>e.date),daysOff:[]};
   if(!Array.isArray(v.entries)||!v.entries.every(x=>x.date&&TYPES[x.type]))throw 0;
-  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
+  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
 // Work anniversary: shows on the day and for the week after; dismissible per year

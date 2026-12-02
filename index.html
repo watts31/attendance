@@ -222,7 +222,33 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .fgrid input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .segs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-#dsList:empty::before{content:'Nothing on this day yet.';display:block;color:var(--mute);font-size:14px;margin-bottom:6px}
+#dsList:empty::before{content:'Nothing on this day yet.';display:block;color:var(--mute);font-size:14px;margin:2px 0 10px}
+.dsrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--k);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card);color:var(--ink)}
+.dsrow div{flex:1;min-width:0}.dsrow .tt{font-weight:600;font-size:15px}.dsrow .ss{font-size:13px;color:var(--mute)}
+.dsrow svg{flex:none;width:18px;height:18px;color:var(--mute)}
+.dsrow.on{border-color:var(--teal);border-left-color:var(--k);background:var(--at)}
+.addbar{display:flex;gap:8px;margin-top:6px}
+.addbar button{flex:1;height:42px;border-radius:11px;border:1px dashed color-mix(in srgb,var(--teal) 45%,var(--line));background:none;color:var(--ai);font-size:14px;font-weight:600}
+.dform{margin-top:6px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.dform>*+*{margin-top:14px}
+.dform .fh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}.dform .fh i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+.dform label,.dform .lab{display:block;font-size:12px;color:var(--mute);margin-bottom:6px;font-weight:600}
+.dform input{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pills button{flex:1;min-width:0;height:38px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:14px;white-space:nowrap}
+.pills button[aria-pressed=true]{background:var(--at);border-color:var(--teal);color:var(--ai);font-weight:600}
+.pills.st button[aria-pressed=true][data-v=sub]{background:color-mix(in srgb,var(--amber) 18%,var(--card2));border-color:var(--amber);color:var(--amber)}
+.pills.st button[aria-pressed=true][data-v=ok]{background:color-mix(in srgb,#34d399 18%,var(--card2));border-color:#34d399;color:#34d399}
+.pills.st button[aria-pressed=true][data-v=no]{background:color-mix(in srgb,var(--red) 18%,var(--card2));border-color:var(--red);color:var(--red)}
+.fact{display:flex;align-items:center;gap:8px}
+.fact .sp{flex:1}
+.fact .lnk{height:40px;padding:0 6px;border:0;background:none;color:var(--red);font-weight:600;font-size:14px}
+.fact .ghost{min-height:40px;padding:0 14px;font-size:14px}
+.fact .primary{height:40px;padding:0 18px;font-size:15px}
+.fmsg{font-size:13px;color:var(--amber);min-height:0}.fmsg:empty{display:none}
+.fnote{font-size:12px;color:var(--mute)}
+.delc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.delc button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}.delc .del{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 [hidden]{display:none!important}
 /* bottom tabs */
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
@@ -408,10 +434,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   <div class="panel" role="dialog" aria-label="Day">
     <div style="display:flex;align-items:center"><h3 id="dsTitle"></h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
     <div id="dsList"></div>
-    <h4>Add to this day</h4>
-    <div class="segs" id="dsType"><button data-t="off">Time off</button><button data-t="event">Event</button><button data-t="meeting">Meeting</button></div>
-    <div id="dsForm"></div>
-    <div class="add" style="margin-top:12px"><div class="pv" id="dsMsg"></div><button class="primary" id="dsAdd">Add</button></div>
+    <div id="dsBody"></div>
   </div>
 </div>
 
@@ -895,28 +918,90 @@ function renderCal(){
   $('agenda').innerHTML=rows.length?rows.map(([n,it])=>`<button class="ag" data-n="${n}"><div class="dd"><small>${esc(fmt(n,{weekday:'short'}))}</small><b>${new Date(n*DAY).getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></div><div class="bd" style="--k:${CK_[keyOf(it)]}"><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n))||esc(CN_[keyOf(it)])}</div></div></button>`).join('')
     :'<div class="empty">Nothing in the next 60 days. Tap a day to add time off, an event or a meeting.</div>';
 }
-function openDay(n){calDay=n;rmId=null;$('dsMsg').textContent='';renderDay();$('daySheet').classList.add('open')}
+const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+let dsMode='list',editId=null,fm={},delAsk=false;
+function openDay(n){calDay=n;dsMode='list';editId=null;delAsk=false;renderDay();$('daySheet').classList.add('open')}
+function startForm(kind,it){
+  delAsk=false;
+  if(it){editId=it.id;dsMode='edit';fm={...it,date:it.date,end:it.end||'',time:it.time||'',endTime:it.endTime||'',title:it.title||'',rep:it.rep||''}}
+  else{editId=null;dsMode='add';fm={kind,cat:'pto',status:'sub',date:ds(calDay),end:'',title:'',time:'',endTime:'',rep:kind==='meeting'?'w2':''}}
+  renderDay();
+}
+function syncFm(){const v=id=>$(id)?$(id).value:undefined;
+  if($('fmDate'))fm.date=v('fmDate')||fm.date;if($('fmEnd'))fm.end=v('fmEnd');
+  if($('fmTitle'))fm.title=v('fmTitle');if($('fmTime'))fm.time=v('fmTime');if($('fmEndT'))fm.endTime=v('fmEndT');}
+function pills(id,opts,val,cls=''){return `<div class="pills ${cls}" id="${id}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${val===k}">${l}</button>`).join('')}</div>`}
+function formHTML(){
+  const k=fm.kind,key=k==='off'?fm.cat:k,ed=dsMode==='edit',rec=k==='meeting'&&ed&&fm.rep;
+  let f=`<div class="dform" style="--k:${CK_[key]}"><div class="fh"><i></i>${ed?'Edit':'New'} ${k==='off'?'time off':k}</div>`;
+  if(k==='off'){
+    f+=`<div><span class="lab">Type</span>${pills('fmCat',[['pto','PTO'],['uto','UTO']],fm.cat)}</div>
+      <div class="two"><div><label for="fmDate">From</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div><div><label for="fmEnd">Through (optional)</label><input type="date" id="fmEnd" value="${esc(fm.end)}" min="${esc(fm.date)}"></div></div>
+      <div><span class="lab">Status</span>${pills('fmStat',Object.entries(ST_),fm.status,'st')}</div>`;
+  }else{
+    f+=`<div><label for="fmTitle">Title</label><input id="fmTitle" maxlength="40" value="${esc(fm.title)}" placeholder="${k==='meeting'?'Tech meeting':'Department event'}"></div>`;
+    if(k==='event')f+=`<div><label for="fmDate">Date</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div>`;
+    f+=`<div class="two"><div><label for="fmTime">Start (optional)</label><input type="time" id="fmTime" value="${esc(fm.time)}"></div><div><label for="fmEndT">End (optional)</label><input type="time" id="fmEndT" value="${esc(fm.endTime)}"></div></div>`;
+    if(k==='meeting')f+=`<div><span class="lab">Repeats</span>${pills('fmRep',[['','Never'],['w1','Weekly'],['w2','2 weeks'],['m1','Monthly']],fm.rep)}</div>`;
+    if(rec)f+=`<div class="fnote">Changes apply to every ${REP_[fm.rep].toLowerCase()==='weekly'?'week':REP_[fm.rep].toLowerCase()==='monthly'?'month':'repeat'} of this meeting.</div>`;
+  }
+  f+=`<div class="fmsg" id="fmMsg"></div>`;
+  if(delAsk)f+=`<div class="delc">${rec?`Delete:<button data-act="skip">Just ${esc(short(calDay))}</button><button class="del" data-act="delall">Whole series</button>`:`Delete this?<button class="del" data-act="delall">Delete</button>`}<button data-act="nodel">Keep</button></div>`;
+  else f+=`<div class="fact">${ed?'<button class="lnk" data-act="del">Delete</button>':''}<span class="sp"></span><button class="ghost" data-act="cancel">Cancel</button><button class="primary" data-act="save">${ed?'Save':'Add'}</button></div>`;
+  return f+'</div>';
+}
 function renderDay(){
   const n=calDay;$('dsTitle').textContent=fmt(n,{weekday:'long',month:'long',day:'numeric'});
-  $('dsList').innerHTML=itemsOn(n).map(it=>{
-    const rec=it.kind==='meeting'&&it.rep;
-    const rm=rmId===it.id?`<div class="rmrow">${rec?'Remove:<button data-skip="'+it.id+'">Just this day</button><button class="del" data-delall="'+it.id+'">Whole series</button>':'Remove this?<button data-rmno>Cancel</button><button class="del" data-delall="'+it.id+'">Remove</button>'}${rec?'<button data-rmno>Cancel</button>':''}</div>`:'';
-    const stat=it.kind==='off'?`<div class="stat">${Object.entries(ST_).map(([k,l])=>`<button data-s="${k}" data-id="${it.id}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div>`:'';
-    return `<div class="dsi" style="--k:${CK_[keyOf(it)]}"><div class="top"><div><div class="tt">${esc(titleOf(it))}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div><button class="x" data-rm="${it.id}" aria-label="Remove">✕</button></div>${stat}${rm}</div>`;
-  }).join('');
-  $('dsType').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===dsType));
-  const dstr=ds(n);let f='';
-  if(dsType==='off'){
-    f=`<div class="segs" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="fCat"><button data-c="pto" aria-pressed="${dsF.cat==='pto'}">PTO</button><button data-c="uto" aria-pressed="${dsF.cat==='uto'}">UTO</button></div>
-      <div class="fgrid"><div><label for="fEnd">Through (optional, for more than one day)</label><input type="date" id="fEnd" min="${dstr}"></div>
-      <div><label>Status</label><div class="stat" id="fStat" style="margin-right:0">${Object.entries(ST_).map(([k,l])=>`<button data-s="${k}" aria-pressed="${dsF.status===k}">${l}</button>`).join('')}</div></div></div>`;
-  }else{
-    f=`<div class="fgrid"><div><label for="fTitle">Title</label><input id="fTitle" maxlength="40" placeholder="${dsType==='meeting'?'Tech meeting':'Department event'}"></div>
-      <div class="two"><div><label for="fTime">Start (optional)</label><input type="time" id="fTime"></div><div><label for="fEndT">End (optional)</label><input type="time" id="fEndT"></div></div>
-      ${dsType==='meeting'?`<div><label>Repeats</label><div class="segs four" id="fRep">${Object.entries(REP_).map(([k,l])=>`<button data-r="${k}" aria-pressed="${dsF.rep===k}">${l==='Every 2 weeks'?'2 weeks':l}</button>`).join('')}</div></div>`:''}</div>`;
-  }
-  $('dsForm').innerHTML=f;
+  $('dsList').innerHTML=itemsOn(n).map(it=>`<button class="dsrow${editId===it.id?' on':''}" style="--k:${CK_[keyOf(it)]}" data-edit="${it.id}"><div><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div>${PEN}</button>`).join('');
+  $('dsBody').innerHTML=dsMode==='list'?`<div class="addbar"><button data-add="off">+ Time off</button><button data-add="event">+ Event</button><button data-add="meeting">+ Meeting</button></div>`:formHTML();
 }
+function closeForm(){dsMode='list';editId=null;delAsk=false;renderDay();renderCal()}
+function saveForm(){
+  syncFm();const msg=m=>{$('fmMsg').textContent=m};const k=fm.kind;
+  if(!fm.date)return msg('Pick a date.');
+  if(k==='off'){
+    if(fm.end&&fm.end<fm.date)return msg('“Through” is before “From”.');
+    const a=dn(fm.date),b=fm.end?dn(fm.end):a;
+    if(db.cal.some(x=>x.id!==editId&&x.kind==='off'&&x.cat===fm.cat&&dn(x.date)<=b&&(x.end?dn(x.end):dn(x.date))>=a))return msg(`Overlaps ${CN_[fm.cat]} already on the calendar.`);
+  }else{
+    if(fm.endTime&&!fm.time)return msg('Add a start time too.');
+    if(fm.endTime&&fm.endTime<=fm.time)return msg('End time is before the start.');
+  }
+  const base={kind:k,date:fm.date};
+  const it=k==='off'?{...base,cat:fm.cat,status:fm.status,...(fm.end&&fm.end!==fm.date?{end:fm.end}:{})}
+    :{...base,title:fm.title.trim()||(k==='meeting'?'Tech meeting':'Department event'),...(fm.time?{time:fm.time}:{}),...(fm.endTime?{endTime:fm.endTime}:{}),...(k==='meeting'&&fm.rep?{rep:fm.rep}:{})};
+  if(dsMode==='edit'){
+    const cur=db.cal.find(x=>x.id===editId);if(!cur)return closeForm();
+    const before={...cur};
+    for(const f of ['cat','status','end','title','time','endTime','rep'])delete cur[f];
+    Object.assign(cur,it,cur.skip?{skip:cur.skip}:{});
+    if(k==='meeting')cur.date=before.date;               // series keeps its start
+    save();closeForm();toast('Saved',()=>{for(const f in cur)delete cur[f];Object.assign(cur,before);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
+  }else{
+    const nid=Math.max(Date.now(),...db.cal.map(x=>x.id+1));const add={id:nid,...it};
+    db.cal.push(add);save();closeForm();
+    toast(`${titleOf(add)} · ${short(dn(add.date))}`,()=>{db.cal=db.cal.filter(x=>x!==add);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
+  }
+}
+$('dsList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const it=db.cal.find(x=>x.id===+b.dataset.edit);if(it)startForm(it.kind,it)});
+$('dsBody').addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]');if(a)return startForm(a.dataset.add);
+  const p=e.target.closest('.pills [data-v]');
+  if(p){syncFm();const g=p.parentElement.id;if(g==='fmCat')fm.cat=p.dataset.v;if(g==='fmStat')fm.status=p.dataset.v;if(g==='fmRep')fm.rep=p.dataset.v;renderDay();return}
+  const act=e.target.closest('[data-act]');if(!act)return;
+  const cur=db.cal.find(x=>x.id===editId);
+  switch(act.dataset.act){
+    case 'cancel':return closeForm();
+    case 'save':return saveForm();
+    case 'del':syncFm();delAsk=true;return renderDay();
+    case 'nodel':syncFm();delAsk=false;return renderDay();
+    case 'skip':{if(!cur)return closeForm();const day=ds(calDay);cur.skip=[...(cur.skip||[]),day];save();closeForm();
+      return toast('Removed this day',()=>{cur.skip=cur.skip.filter(x=>x!==day);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}
+    case 'delall':{if(!cur)return closeForm();db.cal=db.cal.filter(x=>x!==cur);save();closeForm();
+      return toast('Deleted',()=>{db.cal.push(cur);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}
+  }
+});
+$('dsBody').addEventListener('change',e=>{if(e.target.id==='fmDate'&&$('fmEnd')){$('fmEnd').min=e.target.value}});
 $('calGrid').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)openDay(+b.dataset.n)});
 $('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)openDay(+b.dataset.n)});
 $('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--}renderCal()};
@@ -925,36 +1010,6 @@ $('calToday').onclick=()=>{calY=now.getFullYear();calM=now.getMonth();renderCal(
 {let sx=0,sy=0,ok=false;const g=$('calGrid');
  g.addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;ok=true},{passive:true});
  g.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.6)return;(dx<0?$('calNext'):$('calPrev')).click()},{passive:true});}
-$('dsType').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){dsType=b.dataset.t;$('dsMsg').textContent='';renderDay()}});
-$('dsForm').addEventListener('click',e=>{
-  const c=e.target.closest('[data-c]'),st=e.target.closest('#fStat [data-s]'),r=e.target.closest('[data-r]');
-  if(c){dsF.cat=c.dataset.c;$('fCat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===c))}
-  if(st){dsF.status=st.dataset.s;$('fStat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===st))}
-  if(r){dsF.rep=r.dataset.r;$('fRep').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===r))}
-});
-$('dsAdd').onclick=()=>{
-  const id=Math.max(Date.now(),...db.cal.map(x=>x.id+1)),d=ds(calDay);let it;
-  if(dsType==='off'){const end=$('fEnd').value;if(end&&end<d){$('dsMsg').textContent='End date is before the start.';return}
-    if(db.cal.some(x=>x.kind==='off'&&x.cat===dsF.cat&&occurs(x,calDay))){$('dsMsg').textContent=`${CN_[dsF.cat]} is already on this day.`;return}
-    it={id,kind:'off',cat:dsF.cat,date:d,...(end&&end!==d?{end}:{}),status:dsF.status};}
-  else{const title=$('fTitle').value.trim()||(dsType==='meeting'?'Tech meeting':'Department event'),time=$('fTime').value,endTime=$('fEndT').value;
-    if(endTime&&!time){$('dsMsg').textContent='Add a start time too.';return}
-    if(endTime&&endTime<=time){$('dsMsg').textContent='End time is before the start.';return}
-    it={id,kind:dsType,date:d,title,...(time?{time}:{}),...(endTime?{endTime}:{}),...(dsType==='meeting'&&dsF.rep?{rep:dsF.rep}:{})};}
-  db.cal.push(it);save();renderDay();renderCal();
-  $('dsMsg').textContent='✓ Added';
-  toast(`${titleOf(it)} · ${short(calDay)}`,()=>{db.cal=db.cal.filter(x=>x!==it);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
-};
-$('dsList').addEventListener('click',e=>{
-  const t=e.target,g=s=>t.closest(s),find=id=>db.cal.find(x=>x.id===+id);
-  if(g('[data-rm]')){rmId=+g('[data-rm]').dataset.rm;renderDay();return}
-  if(g('[data-rmno]')){rmId=null;renderDay();return}
-  if(g('[data-s][data-id]')){const b=g('[data-s][data-id]'),it=find(b.dataset.id);if(it){it.status=b.dataset.s;save();renderDay();renderCal()}return}
-  if(g('[data-skip]')){const it=find(g('[data-skip]').dataset.skip);if(it){const day=ds(calDay);it.skip=[...(it.skip||[]),day];save();rmId=null;renderDay();renderCal();
-    toast('Removed this day',()=>{it.skip=it.skip.filter(x=>x!==day);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}return}
-  if(g('[data-delall]')){const it=find(g('[data-delall]').dataset.delall);if(it){db.cal=db.cal.filter(x=>x!==it);save();rmId=null;renderDay();renderCal();
-    toast('Removed',()=>{db.cal.push(it);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()})}return}
-});
 curView=store.get(VIEW)||'points';syncTabs();showView(curView);
 // Import mode: entries are staged (saved, but not counted) until Finish
 const kindOf=x=>x.type==='consec'?'absence':x.type;

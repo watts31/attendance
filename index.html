@@ -874,8 +874,7 @@ function renderCallout(){
     (hv?`<div class="cohv"><b>${esc(hv)}</b> — ${coOff?'tomorrow':'today'} is a high-volume day, so points are doubled.</div>`:'')+
     `<div class="cobox" style="--wc:${col}">${dup?'You already logged an absence for this day.':`An absence ${coOff?'tomorrow':'today'} adds <b>+${num(hi.pts)}</b>${hi.consec?' (consecutive)':''}${hi.hv?' (×2)':''}. You\u2019d be at <b>${num(w.total)}</b> / ${max} — <span class="lv" style="color:${col}">${esc(lv)}</span>.<br><span class="sub">Calling in late adds ½ more (${num(lateHyp.total)} total).</span>`}</div>`+
     `<div class="codl"><label for="coShift">Shift starts</label><input type="time" id="coShift" value="${esc(sh||'')}"></div>${dl}`+
-    (tel?(coAsk?`<div class="coconf">Call ${esc(who)} at ${esc(num0)}?<div class="btns"><button class="ghost" data-co="no">Cancel</button><a class="cocall" href="tel:${esc(tel)}" data-co="go">${PHONE_SVG}Call</a></div></div>`
-      :`<button class="cocall" data-co="ask">${PHONE_SVG}Call ${esc(who)}</button>`)
+    (tel?`<a class="cocall" href="tel:${esc(tel)}">${PHONE_SVG}Call ${esc(who)}</a>`
       :`<p class="sub" style="margin-top:14px">Add the number you call in <b>Settings → Profile</b> to call from here. It only opens your dialer — you still press call.</p>`)+
     (dup?'':`<button class="colog" data-co="log">Log the absence for ${coOff?'tomorrow':'today'}…</button>`);
 }

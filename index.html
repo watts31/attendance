@@ -267,10 +267,9 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="pdots" id="utoDots"></div>
     <label class="f" for="utoDate" style="margin-top:14px">First day off</label>
     <input type="date" id="utoDate">
-    <label class="f" style="margin-top:12px">Scheduled shifts</label>
+    <label class="f" style="margin-top:12px">Consecutive days</label>
     <div class="days ulen" id="utoLen"></div>
     <div class="usum" id="utoSum"></div>
-    <div class="usum" id="utoHint">Set your regular days off in Settings so UTO skips them.</div>
     <div class="perkrow" style="margin-top:10px"><button id="useUto" style="flex:1">Add UTO</button></div>
   </section>
   <div id="utoLog"></div>
@@ -325,7 +324,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <input type="date" class="wide" id="pStart" aria-label="Start date">
     <p class="sub" style="margin:6px 0 0" id="pStartHint">Your first 90 days are orientation: 5 points, or one no call/no show, is grounds for separation.</p>
     <h4>Surveillance perks</h4>
-    <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 scheduled shifts in a row</small></span></label>
+    <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
     <h4>Appearance</h4>
     <div class="segs" id="pTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Match phone</button></div>
     <h4>Accent color</h4>
@@ -559,15 +558,13 @@ function render(){
   renderList(s,f);
 }
 
-// UTO: up to 5 occurrences per calendar year (counted by first day), each 1–5 consecutive scheduled shifts
-// (regular days off are skipped). No points.
+// UTO: up to 5 occurrences per calendar year (counted by first day), each 1–5 consecutive calendar days. No points.
 let utoN=1;
-const utoDays=(d,n)=>{const out=[];let x=dn(d),g=0;while(out.length<n&&g<40){if(!db.daysOff.includes(wd(x)))out.push(x);x++;g++}return out};
+const utoDays=(d,n)=>Array.from({length:n},(_,k)=>dn(d)+k);
 const utoEnd=u=>{const a=utoDays(u.d,u.n);return a[a.length-1]};
 function utoCheck(d,n){
   if(!d)return 'Pick the first day off.';
   const y=d.slice(0,4),mine=new Set(utoDays(d,n));
-  if(db.daysOff.includes(wd(dn(d))))return 'That\u2019s one of your regular days off — pick your first scheduled shift.';
   if(db.uto.filter(u=>u.d.startsWith(y)).length>=5)return `All 5 UTO occurrences used for ${y}.`;
   const hit=db.uto.find(u=>utoDays(u.d,u.n).some(x=>mine.has(x)));
   if(hit)return `Overlaps UTO already logged for ${short(dn(hit.d))}.`;
@@ -581,16 +578,14 @@ function renderUto(CK){
   $('utoLen').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-pressed="${n===utoN}">${n}</button>`).join('');
   const d=$('utoDate').value,err=utoCheck(d,utoN);
   if(d){const days=utoDays(d,utoN),st=days[0],en=days[days.length-1],o={weekday:'short',month:'short',day:'numeric'};
-    const skip=en-st+1-days.length;
-    $('utoSum').textContent=err||(utoN===1?fmt(st,o):`${fmt(st,o)} – ${fmt(en,o)}`)+` · ${utoN} shift${utoN>1?'s':''}`+(skip?` (skips ${skip} day${skip>1?'s':''} off)`:'');}
+    $('utoSum').textContent=err||(utoN===1?fmt(st,o):`${fmt(st,o)} – ${fmt(en,o)}`)+` · ${utoN} day${utoN>1?'s':''}`;}
   else $('utoSum').textContent='';
-  $('utoHint').hidden=db.daysOff.length>0;
   $('utoSum').className='usum'+(err&&d?' bad':'');
   $('useUto').disabled=!!err;
   const o={month:'short',day:'numeric'};
   $('utoLog').innerHTML=[...yu].reverse().map((u,k)=>{const days=utoDays(u.d,u.n),st=days[0],en=days[days.length-1];
     const range=u.n===1?fmt(st,{weekday:'long',month:'short',day:'numeric',year:'numeric'}):`${fmt(st,o)} – ${fmt(en,o)}, ${fmt(en,{year:'numeric'})}`;
-    return `<div class="item"><span class="dot"></span><div><div class="t">UTO #${used-k}</div><div class="d">${esc(range)}</div></div><div class="pts">${u.n} shift${u.n>1?'s':''}</div><button class="x" data-uto="${esc(u.d)}" aria-label="Remove">✕</button></div>`}).join('');
+    return `<div class="item"><span class="dot"></span><div><div class="t">UTO #${used-k}</div><div class="d">${esc(range)}</div></div><div class="pts">${u.n} day${u.n>1?'s':''}</div><button class="x" data-uto="${esc(u.d)}" aria-label="Remove">✕</button></div>`}).join('');
 }
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;

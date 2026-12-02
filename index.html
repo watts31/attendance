@@ -250,6 +250,12 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .delc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .delc button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}.delc .del{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 [hidden]{display:none!important}
+/* backup reminder */
+.bkrem{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 14px;margin-bottom:12px;border-radius:16px;background:var(--card);border:1px solid color-mix(in srgb,var(--teal) 40%,var(--line))}
+.bkrem>svg{flex:none;width:22px;height:22px;color:var(--ai)}
+.bkrem div{flex:1;min-width:0}.bkrem b{display:block;font-size:15px}.bkrem small{display:block;font-size:13px;color:var(--mute)}
+.bkrem .go{height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--teal);color:var(--on);font-weight:700;font-size:14px}
+.bkrem .x{width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:16px;border-radius:10px;flex:none}
 /* backup */
 .bkfile{display:grid;gap:8px}
 .bkfile .primary,.bkfile .ghost{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;width:100%;font-size:15px;cursor:pointer}
@@ -328,6 +334,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
   <div id="vPoints">
   <section class="anniv" id="anniv" aria-live="polite"></section>
+  <div class="bkrem" id="bkRem" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><div><b>Monthly backup</b><small id="bkRemTxt">Save a backup file so your record is safe.</small></div><button class="go" id="bkRemGo">Download</button><button class="x" id="bkRemX" aria-label="Dismiss for this month">✕</button></div>
   <div class="stand" id="stand" role="status"><span class="sdot"></span><div><b id="status"></b><small id="snote"></small></div></div>
   <section class="card hero" id="hero">
     <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
@@ -855,14 +862,28 @@ function showLastBk(){
   el.className='lastbk'+(days>30?' warn':'');
   el.innerHTML=`Last backup: ${esc(fmt(dn(lb.date)))}${days>30?` (${days} days ago — time for a new one)`:''}<br>Look in <b>Downloads</b> for <b>${esc(lb.name)}</b>`;
 }
-$('dlBk').onclick=()=>{
+function doBackup(){
   const name=`attendance-tracker-backup-${todayStr}.json`;
   const blob=new Blob([JSON.stringify({app:'attendance-tracker',version:3,exported:new Date().toISOString(),data:db},null,1)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   store.set(LASTBK,JSON.stringify({date:todayStr,name}));showLastBk();
   $('bkMsg').textContent='Saved to Downloads. Keep a copy somewhere safe too, like Google Drive or an email to yourself.';
-};
+  showBkRem();
+}
+$('dlBk').onclick=doBackup;
+// Monthly reminder: shows until a backup is saved this month, or it's dismissed for the month
+const BKDIS='attendance.bkDismiss',ym=todayStr.slice(0,7);
+function showBkRem(){
+  let lb=null;try{lb=JSON.parse(store.get(LASTBK))}catch(e){}
+  const has=db.entries.length||db.perks.length||(db.cal||[]).length||(db.uto||[]).length;
+  const due=has&&!(lb&&lb.date.slice(0,7)===ym)&&store.get(BKDIS)!==ym;
+  $('bkRem').hidden=!due;
+  if(due)$('bkRemTxt').textContent=lb?`Last one was ${short(dn(lb.date))}. One tap saves a new file to Downloads.`:'Save a backup file so your record is safe. One tap — it goes to Downloads.';
+}
+$('bkRemGo').onclick=()=>{doBackup();toast('Backup saved to Downloads')};
+$('bkRemX').onclick=()=>{store.set(BKDIS,ym);showBkRem()};
+showBkRem();
 let pendingBk=null;
 $('bkFile').addEventListener('change',e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;

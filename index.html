@@ -952,7 +952,8 @@ function renderAnniv(){
 const VIEW='attendance.view';
 let ORDER=['points','perks'];let curView='points';
 const VIEWS={points:'vPoints',perks:'vPerks',cal:'vCal'};
-function syncTabs(){ORDER=['points','perks',...(db.prefs.cal?['cal']:[])];$('tabCal').hidden=!db.prefs.cal;if(!ORDER.includes(curView))showView('points');else if(curView==='cal')renderCal()}
+const CAL_ON=false;   // Calendar is switched off for now; saved calendar items are kept
+function syncTabs(){const on=CAL_ON&&db.prefs.cal;ORDER=['points','perks',...(on?['cal']:[])];$('tabCal').hidden=!on;$('pCal').closest('.chk').hidden=!CAL_ON;$('pCal').closest('.chk').previousElementSibling.hidden=!CAL_ON;if(!ORDER.includes(curView))showView('points');else if(curView==='cal')renderCal()}
 function showView(v,anim){
   if(!ORDER.includes(v))v='points';
   const dir=ORDER.indexOf(v)-ORDER.indexOf(curView);curView=v;

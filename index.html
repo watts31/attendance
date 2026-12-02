@@ -380,6 +380,11 @@ html[data-theme=light] .recbox{background:color-mix(in srgb,var(--ink) 3%,var(--
 .empty{color:var(--mute);font-size:14px}
 .card{border-radius:18px}
 .tabs button{font-weight:600}
+.cday{position:relative}
+.cpay{position:absolute;top:3px;right:4px;font-size:10px;font-weight:800;color:#34d399;line-height:1}
+.lpay{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,#34d399 20%,transparent);color:#34d399;font-size:10px;font-weight:800}
+.paydsr{cursor:default}.paydsr .lpay{width:24px;height:24px;font-size:13px}
+html[data-theme=light] .cpay{color:#059669}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -674,6 +679,10 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <h4>Surveillance perks</h4>
     <label class="chk"><input type="checkbox" id="pUto"><span>Track Unpaid Time Off (UTO)<small>Up to 5 occurrences a year, each up to 5 consecutive days</small></span></label>
     <h4>Calendar</h4>
+    <label class="chk"><input type="checkbox" id="pPay"><span>Show paydays<small>A small $ marker on the Calendar</small></span></label>
+    <div id="payCfg" hidden style="margin:2px 0 10px"><div class="segs" id="pPayF" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="w2">Every 2 weeks</button><button data-v="w1">Weekly</button><button data-v="sm">15th &amp; last day</button><button data-v="m1">Monthly</button></div>
+      <div class="fgrid" id="payRefRow"><div><label for="pPayRef">A recent payday</label><input type="date" id="pPayRef"></div></div>
+      <p class="sub" style="margin:6px 0 0" id="payNote"></p></div>
     <label class="chk"><input type="checkbox" id="pMon"><span>Week starts on Monday<small>For the Calendar tab</small></span></label>
     <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
     <h4>Extras</h4>
@@ -831,7 +840,7 @@ function load(){
 }
 let db=load();
 const ACC={teal:'#2dd4bf',forest:'#15803d',lime:'#a3e635',gold:'#facc15',bronze:'#b45309',crimson:'#b91c1c',maroon:'#881337',pink:'#ec4899',purple:'#9333ea',lavender:'#a78bfa',royal:'#2563eb',sky:'#38bdf8',silver:'#cbd5e1'};
-db.prefs={name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},text:'n',hide:{},mon:false,...(db.prefs||{})};
+db.prefs={pay:null,name:'',theme:'dark',accent:'teal',start:'',uto:false,cal:false,x:{},text:'n',hide:{},mon:false,...(db.prefs||{})};
 if(!Array.isArray(db.uto))db.uto=[];
 if(!Array.isArray(db.cal))db.cal=[];
 if(!db.prefs.x||typeof db.prefs.x!=='object')db.prefs.x={};
@@ -1183,7 +1192,11 @@ $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!
 const XOPTS=[['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
 const HIDES=[['banner','Status banner','Good standing / warning box at the top'],['clean','Clean days card',''],['next','Next roll-off card','']];
-function renderPrefs(){renderX();
+function renderPay(){const p=db.prefs.pay||{};$('pPay').checked=!!p.on;$('payCfg').hidden=!p.on;
+  $('pPayF').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(p.f||'w2')));
+  $('payRefRow').hidden=p.f==='sm';$('pPayRef').value=p.ref||'';
+  $('payNote').textContent=p.f==='sm'?'Paydays on the 15th and the last day of the month (the Friday before if it falls on a weekend).':p.ref?'':'Pick one recent payday so the app can count forward and back.';}
+function renderPrefs(){renderX();renderPay();
   $('coSet').hidden=!X('callout');$('pCoName').value=db.prefs.coName||'';$('pCoNum').value=db.prefs.coNum||'';$('pShift').value=db.prefs.shift||'';
   $('pText').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(db.prefs.text||'n')));
   $('hideList').innerHTML=HIDES.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-h="${k}" ${db.prefs.hide[k]?'':'checked'}><span>${t}${d?`<small>${d}</small>`:''}</span></label>`).join('');
@@ -1196,6 +1209,10 @@ $('xList').addEventListener('change',e=>{const k=e.target.dataset.x;if(!k)return
   if(k==='miles'&&e.target.checked)store.set(ROLL,String(T));
   save();render();renderBell();});
 ['pCoName','pCoNum','pShift'].forEach(id=>$(id).addEventListener('input',e=>{db.prefs[{pCoName:'coName',pCoNum:'coNum',pShift:'shift'}[id]]=e.target.value.trim();save();render()}));
+const setPay=o=>{db.prefs.pay={f:'w2',...(db.prefs.pay||{}),...o};save();renderPay();if(curView==='cal')renderCal()};
+$('pPay').addEventListener('change',e=>setPay({on:e.target.checked}));
+$('pPayF').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPay({f:b.dataset.v})});
+$('pPayRef').addEventListener('change',e=>setPay({ref:e.target.value}));
 $('pText').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('text',b.dataset.v)});
 $('hideList').addEventListener('change',e=>{const k=e.target.dataset.h;if(!k)return;db.prefs.hide={...db.prefs.hide,[k]:!e.target.checked};save();applyPrefs()});
 $('pMon').addEventListener('change',e=>{db.prefs.mon=e.target.checked;save();if(curView==='cal')renderCal()});
@@ -1367,8 +1384,21 @@ $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 const CK_={pto:'#60a5fa',uto:'#a78bfa',event:'#fbbf24',meeting:'#34d399'};
 const CN_={pto:'PTO',uto:'UTO',event:'Event',meeting:'Meeting'};
 const ST_={sub:'Submitted',ok:'Approved',no:'Denied'};
-const REP_={'':'Never',w1:'Weekly',w2:'Every 2 weeks',m1:'Monthly'};
+const REP_={'':'Never',w1:'Weekly',w2:'Every 2 weeks',m1:'Monthly',mw:'Monthly'};
+const ORD_={1:'1st',2:'2nd',3:'3rd',4:'4th','-1':'Last'},DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const nthOf=n=>Math.ceil(new Date(n*DAY).getUTCDate()/7);
+const isLastWd=n=>{const d=new Date(n*DAY);return d.getUTCDate()+7>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()};
+const repLabel=it=>it.rep==='mw'?`${ORD_[it.nth]} ${DOWL[it.dow]} of each month`:it.rep==='m1'?`Monthly on the ${new Date(dn(it.date)*DAY).getUTCDate()}${['th','st','nd','rd'][((d=>(d%100-20)%10)(new Date(dn(it.date)*DAY).getUTCDate()))]||'th'}`:REP_[it.rep];
 const keyOf=it=>it.kind==='off'?it.cat:it.kind;
+// Payday: weekly / every 2 weeks from a reference payday, 15th & last day, or monthly on the reference date.
+// Paydays that land on a weekend move to the Friday before (twice-monthly and monthly only).
+function isPayday(n){const p=db.prefs.pay;if(!p||!p.on)return false;
+  const wkndFix=t=>{const w=wd(t);return w===6?t-1:w===0?t-2:t};
+  if(p.f==='w1'||p.f==='w2'){if(!p.ref)return false;const k=p.f==='w1'?7:14;return ((n-dn(p.ref))%k+k)%k===0}
+  const d=new Date(n*DAY),y=d.getUTCFullYear(),m=d.getUTCMonth(),D=(dd)=>Math.round(Date.UTC(y,m,dd)/DAY),last=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  if(p.f==='sm')return n===wkndFix(D(15))||n===wkndFix(D(last));
+  if(p.f==='m1'){if(!p.ref)return false;const rd=new Date(dn(p.ref)*DAY).getUTCDate();return n===wkndFix(D(Math.min(rd,last)))}
+  return false}
 let calY=now.getFullYear(),calM=now.getMonth(),calDay=null,dsType='off',dsF={cat:'pto',status:'sub',rep:'w2'},rmId=null;
 function occurs(it,n){
   const s0=dn(it.date);
@@ -1377,6 +1407,7 @@ function occurs(it,n){
   if(it.rep==='w1')return (n-s0)%7===0;
   if(it.rep==='w2')return (n-s0)%14===0;
   if(it.rep==='m1')return new Date(n*DAY).getUTCDate()===new Date(s0*DAY).getUTCDate();
+  if(it.rep==='mw')return wd(n)===+it.dow&&(+it.nth===-1?isLastWd(n):nthOf(n)===+it.nth);
   return n===s0;
 }
 const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
@@ -1387,7 +1418,7 @@ function subOf(it,n){
   if(it.kind==='off')p.push(it.end&&it.end!==it.date?`${short(dn(it.date))} – ${short(dn(it.end))} · ${dn(it.end)-dn(it.date)+1} days`:'1 day');
   if(it.time&&it.endTime){const a=t12(it.time),b=t12(it.endTime),sa=a.slice(-2)===b.slice(-2);p.push(`${sa?a.slice(0,-3):a} – ${b}`)}
   else if(it.time)p.push(t12(it.time));
-  if(it.kind==='meeting'&&it.rep)p.push(REP_[it.rep]);
+  if(it.kind==='meeting'&&it.rep)p.push(repLabel(it));
   return p.join(' · ');
 }
 function renderCal(){
@@ -1400,14 +1431,14 @@ function renderCal(){
     if(i===35&&!inM)break;
     const its=itemsOn(n),off=its.find(x=>x.kind==='off'&&x.status!=='no');
     const dots=its.slice(0,4).map(x=>`<i class="${x.kind==='off'?(x.status==='ok'?'':x.status):''}" style="--k:${CK_[keyOf(x)]}"></i>`).join('');
-    h+=`<button class="cday${inM?'':' out'}${n===T?' today':''}${off?' off':''}" ${off?`style="--k:${CK_[off.cat]}"`:''} data-n="${n}" aria-label="${esc(fmt(n,{weekday:'long',month:'long',day:'numeric'}))}${its.length?`, ${its.length} item${its.length>1?'s':''}`:''}"><span class="cn">${d.getUTCDate()}</span><span class="cdots">${dots}</span></button>`;
+    h+=`<button class="cday${inM?'':' out'}${n===T?' today':''}${off?' off':''}" ${off?`style="--k:${CK_[off.cat]}"`:''} data-n="${n}" aria-label="${esc(fmt(n,{weekday:'long',month:'long',day:'numeric'}))}${its.length?`, ${its.length} item${its.length>1?'s':''}`:''}">${isPayday(n)?'<span class="cpay" title="Payday">$</span>':''}<span class="cn">${d.getUTCDate()}</span><span class="cdots">${dots}</span></button>`;
   }
   $('calGrid').innerHTML=h;
-  $('calLegend').innerHTML=['pto','uto','event','meeting'].map(k=>`<span><i style="--k:${CK_[k]}"></i>${CN_[k]==='Event'?'Event':CN_[k]}</span>`).join('')+'<span><i class="sub"></i>Submitted</span><span><i class="ok"></i>Approved</span>';
+  $('calLegend').innerHTML=['pto','uto','event','meeting'].map(k=>`<span><i style="--k:${CK_[k]}"></i>${CN_[k]==='Event'?'Event':CN_[k]}</span>`).join('')+'<span><i class="sub"></i>Submitted</span><span><i class="ok"></i>Approved</span>'+(db.prefs.pay&&db.prefs.pay.on?'<span><b class="lpay">$</b>Payday</span>':'');
   // agenda: next 60 days
   const rows=[];
-  for(let n=T;n<T+60&&rows.length<12;n++)for(const it of itemsOn(n)){if(it.kind==='off'&&n!==Math.max(T,dn(it.date)))continue;rows.push([n,it]);if(rows.length>=12)break}
-  $('agenda').innerHTML=rows.length?`<div class="rgroup">${rows.map(([n,it])=>{const d=new Date(n*DAY),k=keyOf(it);
+  for(let n=T;n<T+60&&rows.length<12;n++){if(isPayday(n))rows.push([n,{kind:'pay'}]);for(const it of itemsOn(n)){if(it.kind==='off'&&n!==Math.max(T,dn(it.date)))continue;rows.push([n,it]);if(rows.length>=12)break}}
+  $('agenda').innerHTML=rows.length?`<div class="rgroup">${rows.map(([n,it])=>{const d=new Date(n*DAY);if(it.kind==='pay')return `<div class="ritem" style="--c:#34d399"><button class="rmain" data-n="${n}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">Payday</span><span class="rs">${esc(fmt(n,{weekday:'long'}))}</span></span><span class="rpts">$</span>${CHEV}</button></div>`;const k=keyOf(it);
     return `<div class="ritem" style="--c:${CK_[k]}"><button class="rmain" data-n="${n}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">${esc(titleOf(it))}</span><span class="rs">${esc(fmt(n,{weekday:'long'}))}${subOf(it,n)?' · '+esc(subOf(it,n)):''}</span></span>${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:`<span class="rpts">${esc(CN_[k])}</span>`}${CHEV}</button></div>`}).join('')}</div>`
     :'<div class="empty">Nothing in the next 60 days. Tap a day to add time off, an event or a meeting.</div>';
 }
@@ -1416,8 +1447,8 @@ let dsMode='list',editId=null,fm={},delAsk=false;
 function openDay(n){calDay=n;dsMode='list';editId=null;delAsk=false;renderDay();$('daySheet').classList.add('open')}
 function startForm(kind,it){
   delAsk=false;
-  if(it){editId=it.id;dsMode='edit';fm={...it,date:it.date,end:it.end||'',time:it.time||'',endTime:it.endTime||'',title:it.title||'',rep:it.rep||''}}
-  else{editId=null;dsMode='add';fm={kind,cat:'pto',status:'sub',date:ds(calDay),end:'',title:'',time:'',endTime:'',rep:kind==='meeting'?'w2':''}}
+  if(it){editId=it.id;dsMode='edit';fm={...it,date:it.date,end:it.end||'',time:it.time||'',endTime:it.endTime||'',title:it.title||'',rep:it.rep||'',nth:it.nth??nthOf(dn(it.date)),dow:it.dow??wd(dn(it.date))}}
+  else{editId=null;dsMode='add';fm={kind,cat:'pto',status:'sub',date:ds(calDay),end:'',title:'',time:'',endTime:'',rep:kind==='meeting'?'w2':'',nth:isLastWd(calDay)&&nthOf(calDay)>4?-1:nthOf(calDay),dow:wd(calDay)}}
   renderDay();
 }
 function syncFm(){const v=id=>$(id)?$(id).value:undefined;
@@ -1435,8 +1466,12 @@ function formHTML(){
     f+=`<div><label for="fmTitle">Title</label><input id="fmTitle" maxlength="40" value="${esc(fm.title)}" placeholder="${k==='meeting'?'Tech meeting':'Department event'}"></div>`;
     if(k==='event')f+=`<div><label for="fmDate">Date</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div>`;
     f+=`<div class="two"><div><label for="fmTime">Start (optional)</label><input type="time" id="fmTime" value="${esc(fm.time)}"></div><div><label for="fmEndT">End (optional)</label><input type="time" id="fmEndT" value="${esc(fm.endTime)}"></div></div>`;
-    if(k==='meeting')f+=`<div><span class="lab">Repeats</span>${pills('fmRep',[['','Never'],['w1','Weekly'],['w2','2 weeks'],['m1','Monthly']],fm.rep)}</div>`;
-    if(rec)f+=`<div class="fnote">Changes apply to every ${REP_[fm.rep].toLowerCase()==='weekly'?'week':REP_[fm.rep].toLowerCase()==='monthly'?'month':'repeat'} of this meeting.</div>`;
+    if(k==='meeting'){
+      const dd=new Date(dn(fm.date)*DAY).getUTCDate();
+      f+=`<div><span class="lab">Repeats</span>${pills('fmRep',[['','Never'],['w1','Weekly'],['w2','Every 2 weeks']],fm.rep)}<div style="height:6px"></div>${pills('fmRep2',[['m1',`Monthly on the ${dd}${[,'st','nd','rd'][dd%10>3||[11,12,13].includes(dd)?0:dd%10]||'th'}`],['mw','Monthly by weekday']],fm.rep)}</div>`;
+      if(fm.rep==='mw')f+=`<div><span class="lab">Which</span>${pills('fmNth',[[1,'1st'],[2,'2nd'],[3,'3rd'],[4,'4th'],[-1,'Last']].map(([a,b])=>[String(a),b]),String(fm.nth))}<div style="height:6px"></div>${pills('fmDow',['S','M','T','W','T','F','S'].map((x,i)=>[String(i),x]),String(fm.dow))}<div class="fnote" style="margin-top:8px">Repeats on the <b>${ORD_[fm.nth]} ${DOWL[fm.dow]}</b> of every month.</div></div>`;
+    }
+    if(rec)f+=`<div class="fnote">Changes apply to every repeat of this meeting.</div>`;
   }
   f+=`<div class="fmsg" id="fmMsg"></div>`;
   if(delAsk)f+=`<div class="ract" style="flex-wrap:wrap"><span class="sp">${rec?'Delete which?':'Delete this?'}</span><button class="ghost" data-act="nodel">Cancel</button>${rec?`<button class="ghost" data-act="skip">Just ${esc(short(calDay))}</button><button class="del" data-act="delall">Whole series</button>`:`<button class="del" data-act="delall">Delete</button>`}</div>`;
@@ -1445,7 +1480,7 @@ function formHTML(){
 }
 function renderDay(){
   const n=calDay;$('dsTitle').textContent=fmt(n,{weekday:'long',month:'long',day:'numeric'});
-  $('dsList').innerHTML=itemsOn(n).map(it=>`<button class="dsrow${editId===it.id?' on':''}" style="--k:${CK_[keyOf(it)]}" data-edit="${it.id}"><div><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div>${PEN}</button>`).join('');
+  $('dsList').innerHTML=(isPayday(n)?'<div class="dsrow paydsr" style="--k:#34d399"><div><div class="tt">Payday</div><div class="ss">From your payday setting</div></div><b class="lpay">$</b></div>':'')+itemsOn(n).map(it=>`<button class="dsrow${editId===it.id?' on':''}" style="--k:${CK_[keyOf(it)]}" data-edit="${it.id}"><div><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div>${PEN}</button>`).join('');
   $('dsBody').innerHTML=dsMode==='list'?`<div class="addbar"><button data-add="off">+ Time off</button><button data-add="event">+ Event</button><button data-add="meeting">+ Meeting</button></div>`:formHTML();
 }
 function closeForm(){dsMode='list';editId=null;delAsk=false;renderDay();renderCal()}
@@ -1462,11 +1497,11 @@ function saveForm(){
   }
   const base={kind:k,date:fm.date};
   const it=k==='off'?{...base,cat:fm.cat,status:fm.status,...(fm.end&&fm.end!==fm.date?{end:fm.end}:{})}
-    :{...base,title:fm.title.trim()||(k==='meeting'?'Tech meeting':'Department event'),...(fm.time?{time:fm.time}:{}),...(fm.endTime?{endTime:fm.endTime}:{}),...(k==='meeting'&&fm.rep?{rep:fm.rep}:{})};
+    :{...base,title:fm.title.trim()||(k==='meeting'?'Tech meeting':'Department event'),...(fm.time?{time:fm.time}:{}),...(fm.endTime?{endTime:fm.endTime}:{}),...(k==='meeting'&&fm.rep?{rep:fm.rep}:{}),...(k==='meeting'&&fm.rep==='mw'?{nth:fm.nth,dow:fm.dow}:{})};
   if(dsMode==='edit'){
     const cur=db.cal.find(x=>x.id===editId);if(!cur)return closeForm();
     const before={...cur};
-    for(const f of ['cat','status','end','title','time','endTime','rep'])delete cur[f];
+    for(const f of ['cat','status','end','title','time','endTime','rep','nth','dow'])delete cur[f];
     Object.assign(cur,it,cur.skip?{skip:cur.skip}:{});
     if(k==='meeting')cur.date=before.date;               // series keeps its start
     save();closeForm();toast('Saved',()=>{for(const f in cur)delete cur[f];Object.assign(cur,before);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
@@ -1480,7 +1515,7 @@ $('dsList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]')
 $('dsBody').addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');if(a)return startForm(a.dataset.add);
   const p=e.target.closest('.pills [data-v]');
-  if(p){syncFm();const g=p.parentElement.id;if(g==='fmCat')fm.cat=p.dataset.v;if(g==='fmStat')fm.status=p.dataset.v;if(g==='fmRep')fm.rep=p.dataset.v;renderDay();return}
+  if(p){syncFm();const g=p.parentElement.id;if(g==='fmCat')fm.cat=p.dataset.v;if(g==='fmStat')fm.status=p.dataset.v;if(g==='fmRep'||g==='fmRep2')fm.rep=p.dataset.v;if(g==='fmNth')fm.nth=+p.dataset.v;if(g==='fmDow')fm.dow=+p.dataset.v;renderDay();return}
   const act=e.target.closest('[data-act]');if(!act)return;
   const cur=db.cal.find(x=>x.id===editId);
   switch(act.dataset.act){

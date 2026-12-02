@@ -412,6 +412,15 @@ html[data-theme=light] .cpay{color:#059669}
 .tskip{border:0;background:none;color:var(--mute);font-size:14px;height:42px;padding:0 4px}
 .tcard .tlogo{width:56px;height:56px;border-radius:16px;margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:none}}
+/* settings save bar */
+#sheet .panel{display:flex;flex-direction:column;padding-bottom:0}
+#sheet .panel>*{flex-shrink:0}
+.savebar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;margin:auto -18px 0;padding:12px 18px calc(env(safe-area-inset-bottom) + 12px);background:var(--bg);border-top:1px solid var(--line)}
+.sstat{flex:1;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sstat.ok{color:#34d399}.sstat.dirty{color:var(--amber)}
+html[data-theme=light] .sstat.ok{color:#059669}
+.savebar .primary{height:42px;padding:0 22px}.savebar .ghost{height:42px;padding:0 14px}
+.savebar.ask{background:color-mix(in srgb,var(--amber) 10%,var(--bg))}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -779,6 +788,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <p>By using Attendance Tracker you acknowledge and accept these terms.</p>
     </div>
     </section>
+    <div class="savebar" id="saveBar"><span class="sstat" id="sStat"></span><button class="ghost" id="sDiscard" hidden>Discard</button><button class="primary" id="sSave">Save</button></div>
   </div>
 </div>
 
@@ -1283,8 +1293,21 @@ $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');i
 let sTab='profile';
 function showSTab(k){sTab=k;document.querySelectorAll('#sTabs [data-s]').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===k));document.querySelectorAll('#sheet .spane').forEach(p=>p.hidden=p.dataset.pane!==k);const pn=$('sheet').querySelector('.panel');if(pn)pn.scrollTop=0}
 $('sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){showSTab(b.dataset.s);b.scrollIntoView({inline:'nearest',block:'nearest'})}});
-$('openSet').onclick=()=>{showSTab(sTab);renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
-document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.hasAttribute('data-noclose'))return;if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
+let setSnap=null,setAsk=false;
+const setState=()=>JSON.stringify({p:db.prefs,d:db.daysOff});
+const setDirty=()=>setSnap!==null&&setState()!==setSnap;
+function renderSaveBar(){const d=setDirty(),st=$('sStat');
+  $('saveBar').classList.toggle('ask',setAsk&&d);
+  st.className='sstat '+(d?'dirty':'ok');st.textContent=d?(setAsk?'Save your changes before closing?':'Unsaved changes'):'✓ All changes saved';
+  $('sSave').disabled=!d;$('sDiscard').hidden=!(d&&setAsk);}
+function closeSettings(force){if(!force&&setDirty()){setAsk=true;renderSaveBar();return false}setAsk=false;setSnap=null;$('sheet').classList.remove('open');return true}
+$('sSave').onclick=()=>{setSnap=setState();const closing=setAsk;setAsk=false;renderSaveBar();toast('Settings saved');if(closing)closeSettings(true)};
+$('sDiscard').onclick=()=>{const o=JSON.parse(setSnap);db.prefs=o.p;db.daysOff=o.d;save();applyPrefs();setHello();syncTabs();render();if(typeof renderAnniv==='function')renderAnniv();renderBell();closeSettings(true);toast('Changes discarded')};
+$('sheet').addEventListener('input',()=>setTimeout(renderSaveBar,0));
+$('sheet').addEventListener('change',()=>setTimeout(renderSaveBar,0));
+$('sheet').addEventListener('click',e=>{if(!e.target.closest('.savebar'))setTimeout(renderSaveBar,0)});
+$('openSet').onclick=()=>{showSTab(sTab);renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;setSnap=setState();setAsk=false;renderSaveBar();$('sheet').classList.add('open')};
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.hasAttribute('data-noclose'))return;if(e.target===s||e.target.closest('[data-close]')){if(s.id==='sheet')closeSettings();else s.classList.remove('open')}}));
 // One-time disclaimer acknowledgement (per device)
 const DISC_KEY='attendance.disclaimer',DISC_VER='3';
 if(store.get(DISC_KEY)!==DISC_VER)$('discSheet').classList.add('open');
@@ -1305,6 +1328,7 @@ const TOUR=[
  {view:'points',el:'#openSet',t:'Make it yours',x:'Most of the app is configurable, and <b>many features start off</b>. In Settings → <b>Features</b>, turn on what you want: Call-out helper, What-if, the Calendar (with paydays and meetings), UTO, notes, reminders and more. <b>Profile</b> holds your name, start date and days off; <b>Look</b> has themes, colors and text size.',pad:6},
  {view:'points',el:'#openSet',t:'Back up monthly',x:'Everything lives only in Chrome on this phone. Settings → <b>Backup</b> saves a file to Downloads — copy it to Google Drive or email it to yourself. The bell reminds you each month.',pad:6},
  {view:'points',el:'#tabbar',t:'Tabs',x:'Switch between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b> (turn it on in Settings). You can also swipe left and right. Time-off requests you add to the Calendar are for your own tracking — you mark them Approved yourself.',pad:0},
+ {view:'perks',el:'#pkTabs',alt:'#perkSec h2',t:'Unpaid Time Off (UTO)',x:'Track your director-approved <b>UTO</b>: up to <b>5 occurrences a year</b>, each up to <b>5 consecutive days</b>, with no points. Turn it on in Settings → Features → <b>Track Unpaid Time Off</b>, then use the <b>Early-Out | UTO</b> switch here.'},
  {view:'perks',el:'#perkSec .card',t:'Surveillance perks',x:'Track your <b>5 early-outs</b> a year here — they never add points. Turn on <b>UTO</b> in Settings to track unpaid time off too.'},
  {view:'points',t:'You’re all set',x:'Log incidents as they happen, check your roll-off countdown, and <b>save a backup file each month</b>. You can replay this tour anytime from Settings → Help.',done:1}
 ];
@@ -1351,7 +1375,7 @@ function placeTour(el,st,again){
 $('tNext').onclick=()=>{if(tSteps[tIdx]&&tSteps[tIdx].done)return endTour();tIdx++;showTourStep()};
 $('tBack').onclick=()=>{if(tIdx>0){tIdx--;showTourStep()}};
 $('tSkip').onclick=endTour;
-$('replayTour').onclick=()=>{$('sheet').classList.remove('open');setTimeout(startTour,250)};
+$('replayTour').onclick=()=>{if(!closeSettings())return;setTimeout(startTour,250)};
 window.addEventListener('resize',()=>{if(!$('tour').hidden)showTourStep()});
 if(store.get(DISC_KEY)===DISC_VER&&store.get(TOUR_KEY)!=='1')setTimeout(()=>startTour(),500);
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};
@@ -1361,7 +1385,7 @@ function normBackup(v){
   if(!v||!Array.isArray(v.entries)||!v.entries.every(x=>x.date&&TYPES[x.type]))throw 0;
   return v;
 }
-function applyBackup(v){
+function applyBackup(v){setTimeout(()=>{if(setSnap!==null){setSnap=setState();renderSaveBar()}},0);
   const before=JSON.stringify(db);
   db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],cal:Array.isArray(v.cal)?v.cal:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};
   save();applyPrefs();setHello();renderPrefs();render();renderDays();if(typeof renderAnniv==='function')renderAnniv();if(typeof syncTabs==='function')syncTabs();
@@ -1738,6 +1762,7 @@ window.addEventListener('popstate',()=>{
   if(!$('tour').hidden){endTour();syncGuard();return}
   const sheets=[...document.querySelectorAll('.sheet.open:not(#discSheet)')];
   if(sheets.length){const top=sheets[sheets.length-1];
+    if(top.id==='sheet'){closeSettings();syncGuard();return}
     if(top.id==='daySheet'&&typeof dsMode!=='undefined'&&dsMode!=='list')closeForm();
     else top.classList.remove('open')}
   else if(!document.getElementById('bellPop').hidden)closeBell();

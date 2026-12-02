@@ -250,6 +250,15 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .delc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .delc button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:13px}.delc .del{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 [hidden]{display:none!important}
+/* backup */
+.bkfile{display:grid;gap:8px}
+.bkfile .primary,.bkfile .ghost{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;width:100%;font-size:15px;cursor:pointer}
+.bkfile svg{width:18px;height:18px}
+.lastbk{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.4}.lastbk b{color:var(--ink);font-weight:600;word-break:break-all}
+.lastbk.warn{color:var(--amber)}
+.bkconfirm{margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 10%,var(--card));font-size:14px}
+.bkconfirm .btns{margin-top:10px;justify-content:flex-end}.bkconfirm .primary{height:40px;padding:0 14px}
+.bkcode{margin-top:12px;font-size:14px;color:var(--mute)}.bkcode summary{cursor:pointer;padding:6px 0}
 /* bottom tabs */
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
@@ -461,10 +470,18 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <p class="sub" style="margin:0 0 8px">Add your old points in any order. Nothing is calculated until you tap Finish.</p>
     <div class="btns"><button class="ghost" id="openImp">Start import</button></div>
     <h4>Backup</h4>
-    <p class="sub" style="margin:0 0 8px">Your entries live in this browser only. Copy the backup code now and then, and paste it here to restore.</p>
-    <div class="btns" style="margin-bottom:8px"><button class="ghost" id="copyBk">Copy backup code</button><button class="ghost" id="restoreBk">Restore from code</button></div>
-    <textarea id="bk" placeholder="Paste a backup code here, then tap Restore"></textarea>
-    <div class="sub" id="bkMsg"></div>
+    <p class="sub" style="margin:0 0 10px">Everything lives on this phone only. Save a backup file now and then — it goes to your Downloads folder.</p>
+    <div class="bkfile">
+      <button class="primary" id="dlBk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download backup file</button>
+      <label class="ghost" for="bkFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Restore from file<input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></label>
+    </div>
+    <div class="lastbk" id="lastBk"></div>
+    <div class="bkconfirm" id="bkConfirm" hidden><span id="bkConfirmTxt"></span><div class="btns"><button class="ghost" id="bkNo">Cancel</button><button class="primary" id="bkYes" style="background:var(--red);color:#fff">Replace my data</button></div></div>
+    <div class="sub" id="bkMsg" style="margin-top:6px"></div>
+    <details class="bkcode"><summary>Backup code (copy &amp; paste)</summary>
+      <div class="btns" style="margin:8px 0"><button class="ghost" id="copyBk">Copy backup code</button><button class="ghost" id="restoreBk">Restore from code</button></div>
+      <textarea id="bk" placeholder="Paste a backup code here, then tap Restore"></textarea>
+    </details>
     <h4>How points work</h4>
     <ul class="rules">
       <li>Absence 1 pt · each consecutive day after ½ pt (worked out automatically, including across your days off)</li>
@@ -814,13 +831,57 @@ const setPref=(k,v)=>{db.prefs[k]=v;save();applyPrefs();setHello();renderPrefs()
 $('pName').addEventListener('input',e=>{db.prefs.name=e.target.value.trim();save();setHello();renderAnniv()});
 $('pTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setPref('theme',b.dataset.v)});
 $('pAccent').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setPref('accent',b.dataset.a)});
-$('openSet').onclick=()=>{renderDays();renderPrefs();$('sheet').classList.add('open')};
+$('openSet').onclick=()=>{renderDays();renderPrefs();showLastBk();$('bkConfirm').hidden=true;$('sheet').classList.add('open')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};
+function normBackup(v){
+  if(v&&v.app==='attendance-tracker'&&v.data)v=v.data;
+  if(Array.isArray(v))v={entries:v.filter(e=>e.type!=='perk').map(({consec,...e})=>e),perks:v.filter(e=>e.type==='perk').map(e=>e.date),daysOff:[]};
+  if(!v||!Array.isArray(v.entries)||!v.entries.every(x=>x.date&&TYPES[x.type]))throw 0;
+  return v;
+}
+function applyBackup(v){
+  const before=JSON.stringify(db);
+  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],cal:Array.isArray(v.cal)?v.cal:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};
+  save();applyPrefs();setHello();renderPrefs();render();renderDays();if(typeof renderAnniv==='function')renderAnniv();if(typeof syncTabs==='function')syncTabs();
+  toast('Backup restored',()=>{db=JSON.parse(before);save();applyPrefs();setHello();renderPrefs();render();renderDays();if(typeof syncTabs==='function')syncTabs()});
+}
+const LASTBK='attendance.lastBackup';
+function showLastBk(){
+  let lb=null;try{lb=JSON.parse(store.get(LASTBK))}catch(e){}
+  const el=$('lastBk');
+  if(!lb){el.className='lastbk warn';el.textContent='No backup file saved yet from this app.';return}
+  const days=T-dn(lb.date);
+  el.className='lastbk'+(days>30?' warn':'');
+  el.innerHTML=`Last backup: ${esc(fmt(dn(lb.date)))}${days>30?` (${days} days ago — time for a new one)`:''}<br>Look in <b>Downloads</b> for <b>${esc(lb.name)}</b>`;
+}
+$('dlBk').onclick=()=>{
+  const name=`attendance-tracker-backup-${todayStr}.json`;
+  const blob=new Blob([JSON.stringify({app:'attendance-tracker',version:3,exported:new Date().toISOString(),data:db},null,1)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  store.set(LASTBK,JSON.stringify({date:todayStr,name}));showLastBk();
+  $('bkMsg').textContent='Saved to Downloads. Keep a copy somewhere safe too, like Google Drive or an email to yourself.';
+};
+let pendingBk=null;
+$('bkFile').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+      const raw=String(r.result).trim();let v;try{v=JSON.parse(raw)}catch(_){v=JSON.parse(atob(raw))}
+      const full=v&&v.app==='attendance-tracker'?v:null;pendingBk=normBackup(v);
+      const when=full&&full.exported?` from ${fmt(dn(full.exported.slice(0,10)))}`:'';
+      $('bkConfirmTxt').textContent=`Replace everything on this phone with the backup${when}? It has ${pendingBk.entries.length} incident${pendingBk.entries.length===1?'':'s'}, ${(pendingBk.perks||[]).length} early-out${(pendingBk.perks||[]).length===1?'':'s'}${pendingBk.cal&&pendingBk.cal.length?`, and ${pendingBk.cal.length} calendar item${pendingBk.cal.length===1?'':'s'}`:''}.`;
+      $('bkConfirm').hidden=false;$('bkMsg').textContent='';
+    }catch(_){pendingBk=null;$('bkConfirm').hidden=true;$('bkMsg').textContent='That file isn\u2019t an Attendance Tracker backup.'}};
+  r.readAsText(f);
+});
+$('bkNo').onclick=()=>{pendingBk=null;$('bkConfirm').hidden=true};
+$('bkYes').onclick=()=>{if(!pendingBk)return;applyBackup(pendingBk);pendingBk=null;$('bkConfirm').hidden=true;$('bkMsg').textContent='Restored from file.'};
 $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   if(Array.isArray(v))v={entries:v.filter(e=>e.type!=='perk').map(({consec,...e})=>e),perks:v.filter(e=>e.type==='perk').map(e=>e.date),daysOff:[]};
   if(!Array.isArray(v.entries)||!v.entries.every(x=>x.date&&TYPES[x.type]))throw 0;
-  db={entries:v.entries,perks:v.perks||[],daysOff:v.daysOff||[],uto:Array.isArray(v.uto)?v.uto:[],cal:Array.isArray(v.cal)?v.cal:[],prefs:{...db.prefs,...(v.prefs||{})},m1:1};save();applyPrefs();setHello();renderPrefs();render();renderDays();$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
+  applyBackup(normBackup(v));$('bkMsg').textContent=`Restored ${db.entries.length} entries.`}
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
 // Work anniversary: shows on the day and for the week after; dismissible per year

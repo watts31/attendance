@@ -395,6 +395,23 @@ html[data-theme=light] .cpay{color:#059669}
 .dri span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .dri small{flex:none;color:var(--mute);font-size:12.5px}
 .wmiss{display:flex;align-items:center;gap:8px;padding:2px 0}.wmiss i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--k)}.wmiss small{color:var(--mute)}
+/* tour */
+.tour{position:fixed;inset:0;z-index:60}
+.tour.center{background:rgba(4,6,10,.72)}
+.tspot{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(4,6,10,.72),0 0 0 2px var(--teal);pointer-events:none}
+.tour.center .tspot{display:none}
+.tcard{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--card);border:1px solid color-mix(in srgb,var(--teal) 35%,var(--line));border-radius:20px;padding:18px 18px 14px;box-shadow:0 18px 48px rgba(0,0,0,.45);animation:tIn .22s ease-out}
+@keyframes tIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tstep{font-size:12px;font-weight:700;color:var(--ai);letter-spacing:.02em}
+.tcard h3{margin:4px 0 6px;font-size:19px;line-height:1.25}
+.tcard p{margin:0;font-size:14.5px;line-height:1.55;color:var(--mute)}
+.tcard p b{color:var(--ink);font-weight:600}
+.tdots{display:flex;gap:5px;margin:14px 0 12px}.tdots i{width:6px;height:6px;border-radius:99px;background:var(--line);transition:all .2s}.tdots i.on{width:18px;background:var(--teal)}
+.tbtns{display:flex;align-items:center;gap:8px}.tbtns .sp{flex:1}
+.tbtns .ghost,.tbtns .primary{height:42px;padding:0 18px;font-size:15px}
+.tskip{border:0;background:none;color:var(--mute);font-size:14px;height:42px;padding:0 4px}
+.tcard .tlogo{width:56px;height:56px;border-radius:16px;margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){.tspot,.tcard{transition:none}}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -611,6 +628,17 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 </div>
 
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="App tour">
+  <div class="tspot" id="tSpot"></div>
+  <div class="tcard" id="tCard">
+    <div class="tstep" id="tStep"></div>
+    <h3 id="tTitle"></h3>
+    <p id="tText"></p>
+    <div class="tdots" id="tDots"></div>
+    <div class="tbtns"><button class="tskip" id="tSkip">Skip</button><span class="sp"></span><button class="ghost" id="tBack">Back</button><button class="primary" id="tNext">Next</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="discSheet" data-noclose>
   <div class="panel" role="dialog" aria-label="Disclaimer" aria-modal="true">
     <h3 style="margin-bottom:6px">Before you use this app</h3>
@@ -660,7 +688,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
 <div class="sheet" id="sheet">
   <div class="panel" role="dialog" aria-label="Settings">
     <div style="display:flex;align-items:center"><h3>Settings</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
-    <div class="stabs" id="sTabs" role="tablist"><button role="tab" data-s="profile" aria-selected="true">Profile</button><button role="tab" data-s="look" aria-selected="false">Look</button><button role="tab" data-s="features" aria-selected="false">Features</button><button role="tab" data-s="data" aria-selected="false">Backup</button><button role="tab" data-s="rules" aria-selected="false">Rules</button></div>
+    <div class="stabs" id="sTabs" role="tablist"><button role="tab" data-s="profile" aria-selected="true">Profile</button><button role="tab" data-s="look" aria-selected="false">Look</button><button role="tab" data-s="features" aria-selected="false">Features</button><button role="tab" data-s="data" aria-selected="false">Backup</button><button role="tab" data-s="rules" aria-selected="false">Help</button></div>
     <section class="spane" data-pane="profile">
     <h4>Your name</h4>
     <div class="srow"><input class="txt" id="pName" placeholder="Shown at the top (optional)" maxlength="30" autocomplete="given-name"></div>
@@ -720,6 +748,9 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="btns"><button class="ghost" id="openImp">Start import</button></div>
     </section>
     <section class="spane" data-pane="rules" hidden>
+    <h4>App tour</h4>
+    <p class="sub" style="margin:0 0 8px">A quick walk-through of every part of the app.</p>
+    <button class="ghost" id="replayTour" style="width:100%;height:46px">Replay tutorial</button>
     <h4>How points work</h4>
     <ul class="rules">
       <li>Absence 1 pt · each consecutive day after ½ pt (worked out automatically, including across your days off)</li>
@@ -1253,7 +1284,69 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if
 // One-time disclaimer acknowledgement (per device)
 const DISC_KEY='attendance.disclaimer',DISC_VER='2';
 if(store.get(DISC_KEY)!==DISC_VER)$('discSheet').classList.add('open');
-$('discOk').onclick=()=>{store.set(DISC_KEY,DISC_VER);$('discSheet').classList.remove('open')};
+$('discOk').onclick=()=>{store.set(DISC_KEY,DISC_VER);$('discSheet').classList.remove('open');if(store.get(TOUR_KEY)!=='1')setTimeout(()=>startTour(),350)};
+// ---------- Guided tour ----------
+const TOUR_KEY='attendance.tour';
+const TOUR=[
+ {view:'points',t:'Welcome to Attendance Tracker',x:'A quick tour of how everything works. It takes about a minute — you can skip anytime and replay it from <b>Settings → Help</b>.',logo:1},
+ {view:'points',el:'#stand',t:'Your standing',x:'A quick read on where you are: <b>green</b> is good standing, <b>amber</b> means documented coaching, <b>red</b> means a written warning or worse.'},
+ {view:'points',el:'#hero',t:'Active points',x:'Your current total out of 10. The marks show the handbook steps: <b>6</b> coaching, <b>8</b> written warning, <b>10</b> final warning.'},
+ {view:'points',el:'#grid2',t:'Clean days & roll-offs',x:'How long you’ve gone without an incident, and a countdown to your next point coming off — after <b>60 clean days</b> or on a point’s <b>12-month anniversary</b>, whichever is first.'},
+ {view:'points',el:'#quick',t:'Log an incident',x:'Pick the date, tap <b>Absence</b>, <b>Tardy</b> or <b>Left early</b>, then <b>Submit</b>. Consecutive days and double-points holidays are worked out for you.'},
+ {view:'points',el:'.lchips',t:'More tools',x:'<b>More types</b> covers no-shows, leaving before 4 hours and overrides. Turn on <b>Call out</b> and <b>What if</b> in Settings to preview points before anything happens.'},
+ {view:'points',el:'#tabs',t:'Your record',x:'Every incident, grouped by month. Tap one for details, notes or to delete it. <b>Upcoming</b> shows exactly when each point rolls off.'},
+ {view:'points',el:'#bell',t:'Notifications',x:'A dot here means something needs you — like your <b>monthly backup</b>, a holiday heads-up, or a time-off request still waiting on approval.',pad:6},
+ {view:'points',el:'#openSet',t:'Settings',x:'Your name, start date and days off, colors and text size, optional features, and <b>Backup</b>. Everything lives only on this phone — back up monthly.',pad:6},
+ {view:'points',el:'#tabbar',t:'Tabs',x:'Switch between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b> (turn it on in Settings). You can also swipe left and right.',pad:0},
+ {view:'perks',el:'#perkSec .card',t:'Surveillance perks',x:'Track your <b>5 early-outs</b> a year here — they never add points. Turn on <b>UTO</b> in Settings to track unpaid time off too.'},
+ {view:'points',t:'You’re all set',x:'Log incidents as they happen, check your roll-off countdown, and <b>save a backup file each month</b>. You can replay this tour anytime from Settings → Help.',done:1}
+];
+let tIdx=0,tSteps=[];
+function startTour(){
+  document.querySelectorAll('.sheet.open:not(#discSheet)').forEach(x=>x.classList.remove('open'));if(!$('bellPop').hidden)closeBell();
+  tSteps=TOUR.filter(st=>!st.el||st.view!=='points'||true);tIdx=0;$('tour').hidden=false;showTourStep();
+}
+function endTour(){store.set(TOUR_KEY,'1');$('tour').hidden=true;showView('points');window.scrollTo({top:0});if(typeof syncGuard==='function')syncGuard()}
+function tourTarget(st){if(!st.el)return null;const el=document.querySelector((st.view==='perks'?'#vPerks ':'')+st.el)||document.querySelector(st.el);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?el:null}
+function showTourStep(){
+  const st=tSteps[tIdx];if(!st)return endTour();
+  if(curView!==st.view)showView(st.view);
+  let el=tourTarget(st);
+  if(st.el&&!el){ // target hidden (feature off) — skip it
+    tSteps.splice(tIdx,1);return showTourStep();}
+  $('tStep').textContent=st.logo||st.done?'':`Step ${tIdx} of ${tSteps.length-2}`;
+  $('tTitle').textContent=st.t;$('tText').innerHTML=st.x;
+  $('tDots').innerHTML=tSteps.map((_,i)=>`<i class="${i===tIdx?'on':''}"></i>`).join('');
+  $('tBack').hidden=tIdx===0;$('tSkip').hidden=!!st.done;$('tNext').textContent=st.done?'Done':tIdx===0?'Start tour':'Next';
+  $('tCard').querySelector('.tlogo')?.remove();
+  if(st.logo){const im=document.createElement('img');im.className='tlogo';im.src=$('logo').src;im.alt='';$('tCard').prepend(im)}
+  const tour=$('tour');
+  if(!el){tour.classList.add('center');const c=$('tCard');c.style.top=Math.max(24,(innerHeight-c.offsetHeight)/2)+'px';return}
+  tour.classList.remove('center');
+  if(el.closest('.top'))window.scrollTo({top:0,behavior:'instant'});
+  else if(!el.closest('.tabbar'))el.scrollIntoView({block:'center',behavior:'instant'});
+  const c=$('tCard');c.style.animation='none';void c.offsetWidth;c.style.animation='';
+  placeTour(el,st);setTimeout(()=>{if(tSteps[tIdx]===st&&!$('tour').hidden)placeTour(el,st)},60);
+}
+function placeTour(el,st,again){
+  let r=el.getBoundingClientRect();const p=st.pad??8,sp=$('tSpot'),c=$('tCard');
+  const fixedEl=el.closest('.tabbar,.top');
+  if(!again&&!fixedEl){const ch0=c.offsetHeight,H0=innerHeight;
+    if(H0-(r.bottom+p)-14<ch0+10&&r.top-p-14<ch0+10){window.scrollBy({top:r.top-p-16,behavior:'instant'});r=el.getBoundingClientRect()}}
+  Object.assign(sp.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+p*2+'px',height:r.height+p*2+'px'});
+  const ch=c.offsetHeight,H=innerHeight,spB=H-(r.bottom+p)-14,spA=r.top-p-14;
+  let top;
+  if(spB>=ch+10)top=r.bottom+p+14;            // fits below
+  else if(spA>=ch+10)top=r.top-p-14-ch;       // fits above
+  else top=spB>spA?H-ch-10:10;                // neither: use the roomier edge
+  c.style.top=Math.max(10,Math.min(top,H-ch-10))+'px';
+}
+$('tNext').onclick=()=>{if(tSteps[tIdx]&&tSteps[tIdx].done)return endTour();tIdx++;showTourStep()};
+$('tBack').onclick=()=>{if(tIdx>0){tIdx--;showTourStep()}};
+$('tSkip').onclick=endTour;
+$('replayTour').onclick=()=>{$('sheet').classList.remove('open');setTimeout(startTour,250)};
+window.addEventListener('resize',()=>{if(!$('tour').hidden)showTourStep()});
+if(store.get(DISC_KEY)===DISC_VER&&store.get(TOUR_KEY)!=='1')setTimeout(()=>startTour(),500);
 $('copyBk').onclick=async()=>{const code=btoa(JSON.stringify(db));$('bk').value=code;try{await navigator.clipboard.writeText(code);$('bkMsg').textContent='Copied. Paste it somewhere safe, like a note or an email to yourself.'}catch(e){$('bk').select();$('bkMsg').textContent='Code is in the box above — long-press to copy it.'}};
 function normBackup(v){
   if(v&&v.app==='attendance-tracker'&&v.data)v=v.data;
@@ -1621,7 +1714,7 @@ renderImp();renderAnniv();
 new MutationObserver(()=>{document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'));if(typeof syncGuard==='function')syncGuard()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
 // Phone back button: close the open pop-up (or form / bell), then return to Points, before leaving the app.
 var armed=false,ignorePop=false;
-function needGuard(){return !!document.querySelector('.sheet.open:not(#discSheet)')||!document.getElementById('bellPop').hidden||(typeof curView!=='undefined'&&curView!=='points')}
+function needGuard(){return !$('tour').hidden||!!document.querySelector('.sheet.open:not(#discSheet)')||!document.getElementById('bellPop').hidden||(typeof curView!=='undefined'&&curView!=='points')}
 var pendingArm=false;
 function syncGuard(){const need=needGuard();
   if(need&&!armed){
@@ -1635,6 +1728,7 @@ function syncGuard(){const need=needGuard();
 window.addEventListener('popstate',()=>{
   if(ignorePop){ignorePop=false;return}
   armed=false;
+  if(!$('tour').hidden){endTour();syncGuard();return}
   const sheets=[...document.querySelectorAll('.sheet.open:not(#discSheet)')];
   if(sheets.length){const top=sheets[sheets.length-1];
     if(top.id==='daySheet'&&typeof dsMode!=='undefined'&&dsMode!=='list')closeForm();

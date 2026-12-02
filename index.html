@@ -169,6 +169,15 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .confirmbar.on{display:flex}
 .qsum{flex:1;line-height:1.3}.qsum b{display:block;font-size:15px}.qsum span{font-size:13px;color:var(--mute)}
 .confirmbar .primary{height:44px;padding:0 18px}.confirmbar .ghost{min-height:44px;padding:0 12px}
+/* bottom tabs */
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.tabbar button{flex:1;max-width:220px;height:54px;border:0;border-radius:14px;background:none;color:var(--mute);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabbar svg{width:22px;height:22px}
+.tabbar button[aria-current=page]{color:var(--ai);background:var(--at)}
+.toast{bottom:calc(env(safe-area-inset-bottom) + 80px)!important;opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility .25s}
+.toast.show{opacity:1;visibility:visible;pointer-events:auto}
+#vPerks h2:first-child{margin-top:6px}
 /* perks group */
 .ptitle{font-weight:700;font-size:17px;margin-bottom:6px}
 .ulen{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -223,6 +232,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </header>
 
   <div class="banner" id="impBanner"><span id="impBannerTxt"></span><button id="impResume">Continue</button></div>
+  <div id="vPoints">
   <section class="anniv" id="anniv" aria-live="polite"></section>
   <section class="card hero" id="hero">
     <div class="lbl">Active points<span class="orient" id="orient" hidden></span></div>
@@ -252,6 +262,16 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
+  <h2>Record</h2>
+  <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="active" aria-selected="true">Active</button>
+    <button role="tab" data-t="all" aria-selected="false">All</button>
+    <button role="tab" data-t="next" aria-selected="false">Upcoming</button>
+  </div>
+  <div id="list"></div>
+  </div>
+  <div id="vPerks" hidden>
   <div id="perkSec"><h2>Surveillance Perks</h2>
   <section class="card">
     <div class="ptitle">Early-Out</div>
@@ -276,15 +296,12 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
   </div>
 
-  <h2>Record</h2>
-  <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
-  <div class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="active" aria-selected="true">Active</button>
-    <button role="tab" data-t="all" aria-selected="false">All</button>
-    <button role="tab" data-t="next" aria-selected="false">Upcoming</button>
   </div>
-  <div id="list"></div>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Sections">
+  <button data-v="points" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Points</button>
+  <button data-v="perks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Perks</button>
+</nav>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">Undo</button></div>
 
@@ -718,6 +735,15 @@ function renderAnniv(){
   el.classList.add('on');
   el.querySelector('.close').onclick=()=>{store.set(key,String(a.day));renderAnniv()};
 }
+// Bottom tabs
+const VIEW='attendance.view';
+function showView(v){
+  $('vPoints').hidden=v!=='points';$('vPerks').hidden=v!=='perks';
+  document.querySelectorAll('#tabbar button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  store.set(VIEW,v);
+}
+$('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;showView(b.dataset.v);window.scrollTo({top:0})});
+showView(store.get(VIEW)==='perks'?'perks':'points');
 // Import mode: entries are staged (saved, but not counted) until Finish
 const kindOf=x=>x.type==='consec'?'absence':x.type;
 const sameAs=(a,b)=>a.date===b.date&&kindOf(a)===kindOf(b);

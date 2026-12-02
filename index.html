@@ -385,6 +385,8 @@ html[data-theme=light] .recbox{background:color-mix(in srgb,var(--ink) 3%,var(--
 .lpay{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,#34d399 20%,transparent);color:#34d399;font-size:10px;font-weight:800}
 .paydsr{cursor:default}.paydsr .lpay{width:24px;height:24px;font-size:13px}
 html[data-theme=light] .cpay{color:#059669}
+.addbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cswatch{display:flex;gap:10px}.cswatch button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:var(--s)}.cswatch button[aria-pressed=true]{border-color:var(--ink)}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -1383,6 +1385,10 @@ $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 // ---------------- Calendar
 const CK_={pto:'#60a5fa',uto:'#a78bfa',event:'#fbbf24',meeting:'#34d399'};
 const CN_={pto:'PTO',uto:'UTO',event:'Event',meeting:'Meeting'};
+const CUSTC={slate:'#94a3b8',pink:'#f472b6',orange:'#fb923c',red:'#f87171',cyan:'#22d3ee',lime:'#a3e635'};
+const colOf=it=>it.kind==='custom'?(CUSTC[it.color]||CUSTC.slate):colOf(it);
+const nameOf=it=>it.kind==='custom'?(it.label||'Other'):nameOf(it);
+const REPK=k=>k==='meeting'||k==='custom';
 const ST_={sub:'Submitted',ok:'Approved',no:'Denied'};
 const REP_={'':'Never',w1:'Weekly',w2:'Every 2 weeks',m1:'Monthly',mw:'Monthly'};
 const ORD_={1:'1st',2:'2nd',3:'3rd',4:'4th','-1':'Last'},DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -1412,13 +1418,13 @@ function occurs(it,n){
 }
 const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
 const itemsOn=n=>db.cal.filter(it=>occurs(it,n)).sort((a,b)=>(a.kind==='off'?-1:0)-(b.kind==='off'?-1:0)||(a.time||'99').localeCompare(b.time||'99'));
-const titleOf=it=>it.kind==='off'?`${CN_[it.cat]} request`:(it.title||CN_[it.kind]);
+const titleOf=it=>it.kind==='off'?`${CN_[it.cat]} request`:(it.title||nameOf(it));
 function subOf(it,n){
   const p=[];
   if(it.kind==='off')p.push(it.end&&it.end!==it.date?`${short(dn(it.date))} – ${short(dn(it.end))} · ${dn(it.end)-dn(it.date)+1} days`:'1 day');
   if(it.time&&it.endTime){const a=t12(it.time),b=t12(it.endTime),sa=a.slice(-2)===b.slice(-2);p.push(`${sa?a.slice(0,-3):a} – ${b}`)}
   else if(it.time)p.push(t12(it.time));
-  if(it.kind==='meeting'&&it.rep)p.push(repLabel(it));
+  if(REPK(it.kind)&&it.rep)p.push(repLabel(it));
   return p.join(' · ');
 }
 function renderCal(){
@@ -1430,16 +1436,17 @@ function renderCal(){
     const n=start+i,d=new Date(n*DAY),inM=d.getUTCMonth()===calM;
     if(i===35&&!inM)break;
     const its=itemsOn(n),off=its.find(x=>x.kind==='off'&&x.status!=='no');
-    const dots=its.slice(0,4).map(x=>`<i class="${x.kind==='off'?(x.status==='ok'?'':x.status):''}" style="--k:${CK_[keyOf(x)]}"></i>`).join('');
+    const dots=its.slice(0,4).map(x=>`<i class="${x.kind==='off'?(x.status==='ok'?'':x.status):''}" style="--k:${colOf(x)}"></i>`).join('');
     h+=`<button class="cday${inM?'':' out'}${n===T?' today':''}${off?' off':''}" ${off?`style="--k:${CK_[off.cat]}"`:''} data-n="${n}" aria-label="${esc(fmt(n,{weekday:'long',month:'long',day:'numeric'}))}${its.length?`, ${its.length} item${its.length>1?'s':''}`:''}">${isPayday(n)?'<span class="cpay" title="Payday">$</span>':''}<span class="cn">${d.getUTCDate()}</span><span class="cdots">${dots}</span></button>`;
   }
   $('calGrid').innerHTML=h;
-  $('calLegend').innerHTML=['pto','uto','event','meeting'].map(k=>`<span><i style="--k:${CK_[k]}"></i>${CN_[k]==='Event'?'Event':CN_[k]}</span>`).join('')+'<span><i class="sub"></i>Submitted</span><span><i class="ok"></i>Approved</span>'+(db.prefs.pay&&db.prefs.pay.on?'<span><b class="lpay">$</b>Payday</span>':'');
+  const custL=[...new Map(db.cal.filter(x=>x.kind==='custom').map(x=>[x.label+'|'+x.color,x])).values()];
+  $('calLegend').innerHTML=['pto','uto','event','meeting'].map(k=>`<span><i style="--k:${CK_[k]}"></i>${CN_[k]}</span>`).join('')+custL.map(x=>`<span><i style="--k:${colOf(x)}"></i>${esc(nameOf(x))}</span>`).join('')+'<span><i class="sub"></i>Submitted</span><span><i class="ok"></i>Approved</span>'+(db.prefs.pay&&db.prefs.pay.on?'<span><b class="lpay">$</b>Payday</span>':'');
   // agenda: next 60 days
   const rows=[];
   for(let n=T;n<T+60&&rows.length<12;n++){if(isPayday(n))rows.push([n,{kind:'pay'}]);for(const it of itemsOn(n)){if(it.kind==='off'&&n!==Math.max(T,dn(it.date)))continue;rows.push([n,it]);if(rows.length>=12)break}}
   $('agenda').innerHTML=rows.length?`<div class="rgroup">${rows.map(([n,it])=>{const d=new Date(n*DAY);if(it.kind==='pay')return `<div class="ritem" style="--c:#34d399"><button class="rmain" data-n="${n}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">Payday</span><span class="rs">${esc(fmt(n,{weekday:'long'}))}</span></span><span class="rpts">$</span>${CHEV}</button></div>`;const k=keyOf(it);
-    return `<div class="ritem" style="--c:${CK_[k]}"><button class="rmain" data-n="${n}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">${esc(titleOf(it))}</span><span class="rs">${esc(fmt(n,{weekday:'long'}))}${subOf(it,n)?' · '+esc(subOf(it,n)):''}</span></span>${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:`<span class="rpts">${esc(CN_[k])}</span>`}${CHEV}</button></div>`}).join('')}</div>`
+    return `<div class="ritem" style="--c:${colOf(it)}"><button class="rmain" data-n="${n}"><span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(n,{month:'short'}))}</small></span><span class="rtxt"><span class="rt">${esc(titleOf(it))}</span><span class="rs">${esc(fmt(n,{weekday:'long'}))}${subOf(it,n)?' · '+esc(subOf(it,n)):''}</span></span>${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:`<span class="rpts">${esc(nameOf(it))}</span>`}${CHEV}</button></div>`}).join('')}</div>`
     :'<div class="empty">Nothing in the next 60 days. Tap a day to add time off, an event or a meeting.</div>';
 }
 const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
@@ -1447,26 +1454,29 @@ let dsMode='list',editId=null,fm={},delAsk=false;
 function openDay(n){calDay=n;dsMode='list';editId=null;delAsk=false;renderDay();$('daySheet').classList.add('open')}
 function startForm(kind,it){
   delAsk=false;
-  if(it){editId=it.id;dsMode='edit';fm={...it,date:it.date,end:it.end||'',time:it.time||'',endTime:it.endTime||'',title:it.title||'',rep:it.rep||'',nth:it.nth??nthOf(dn(it.date)),dow:it.dow??wd(dn(it.date))}}
-  else{editId=null;dsMode='add';fm={kind,cat:'pto',status:'sub',date:ds(calDay),end:'',title:'',time:'',endTime:'',rep:kind==='meeting'?'w2':'',nth:isLastWd(calDay)&&nthOf(calDay)>4?-1:nthOf(calDay),dow:wd(calDay)}}
+  if(it){editId=it.id;dsMode='edit';fm={...it,date:it.date,end:it.end||'',time:it.time||'',endTime:it.endTime||'',title:it.title||'',rep:it.rep||'',label:it.label||'',color:it.color||'slate',nth:it.nth??nthOf(dn(it.date)),dow:it.dow??wd(dn(it.date))}}
+  else{editId=null;dsMode='add';fm={kind,cat:'pto',status:'sub',date:ds(calDay),end:'',title:'',time:'',endTime:'',rep:kind==='meeting'?'w2':'',label:'',color:'slate',nth:isLastWd(calDay)&&nthOf(calDay)>4?-1:nthOf(calDay),dow:wd(calDay)}}
   renderDay();
 }
 function syncFm(){const v=id=>$(id)?$(id).value:undefined;
   if($('fmDate'))fm.date=v('fmDate')||fm.date;if($('fmEnd'))fm.end=v('fmEnd');
-  if($('fmTitle'))fm.title=v('fmTitle');if($('fmTime'))fm.time=v('fmTime');if($('fmEndT'))fm.endTime=v('fmEndT');}
+  if($('fmTitle'))fm.title=v('fmTitle');if($('fmLabel'))fm.label=v('fmLabel');if($('fmTime'))fm.time=v('fmTime');if($('fmEndT'))fm.endTime=v('fmEndT');}
 function pills(id,opts,val,cls=''){return `<div class="pills ${cls}" id="${id}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${val===k}">${l}</button>`).join('')}</div>`}
 function formHTML(){
-  const k=fm.kind,key=k==='off'?fm.cat:k,ed=dsMode==='edit',rec=k==='meeting'&&ed&&fm.rep;
-  let f=`<div class="dform" style="--k:${CK_[key]}"><div class="fh"><i></i><span style="flex:1">${ed?'Edit':'New'} ${k==='off'?'time off':k}</span>${ed&&!delAsk?`<button class="rdel" data-act="del"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg>Delete</button>`:''}</div>`;
+  const k=fm.kind,ed=dsMode==='edit',rec=REPK(k)&&ed&&fm.rep;
+  let f=`<div class="dform" style="--k:${k==='off'?CK_[fm.cat]:colOf(fm)}"><div class="fh"><i></i><span style="flex:1">${ed?'Edit':'New'} ${k==='off'?'time off':k==='custom'?(esc(fm.label)||'item'):k}</span>${ed&&!delAsk?`<button class="rdel" data-act="del"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/></svg>Delete</button>`:''}</div>`;
   if(k==='off'){
     f+=`<div><span class="lab">Type</span>${pills('fmCat',[['pto','PTO'],['uto','UTO']],fm.cat)}</div>
       <div class="two"><div><label for="fmDate">From</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div><div><label for="fmEnd">Through (optional)</label><input type="date" id="fmEnd" value="${esc(fm.end)}" min="${esc(fm.date)}"></div></div>
       <div><span class="lab">Status</span>${pills('fmStat',Object.entries(ST_),fm.status,'st')}</div>`;
   }else{
-    f+=`<div><label for="fmTitle">Title</label><input id="fmTitle" maxlength="40" value="${esc(fm.title)}" placeholder="${k==='meeting'?'Tech meeting':'Department event'}"></div>`;
-    if(k==='event')f+=`<div><label for="fmDate">Date</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div>`;
+    if(k==='custom'){const used=[...new Set(db.cal.filter(x=>x.kind==='custom'&&x.label).map(x=>x.label))].slice(0,6);
+      f+=`<div><label for="fmLabel">Type</label><input id="fmLabel" maxlength="20" value="${esc(fm.label)}" placeholder="e.g. Email, Report, Reminder">${used.length?`<div class="pills" id="fmLabels" style="margin-top:8px">${used.map(u=>`<button type="button" data-v="${esc(u)}" aria-pressed="${u===fm.label}">${esc(u)}</button>`).join('')}</div>`:''}</div>
+      <div><span class="lab">Color</span><div class="cswatch" id="fmColor">${Object.entries(CUSTC).map(([c,v])=>`<button type="button" data-v="${c}" style="--s:${v}" aria-label="${c}" aria-pressed="${fm.color===c}"></button>`).join('')}</div></div>`;}
+    f+=`<div><label for="fmTitle">Title</label><input id="fmTitle" maxlength="40" value="${esc(fm.title)}" placeholder="${k==='meeting'?'Tech meeting':k==='custom'?'e.g. Send monthly report':'Department event'}"></div>`;
+    if(k==='event'||(k==='custom'&&!fm.rep))f+=`<div><label for="fmDate">Date</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div>`;
     f+=`<div class="two"><div><label for="fmTime">Start (optional)</label><input type="time" id="fmTime" value="${esc(fm.time)}"></div><div><label for="fmEndT">End (optional)</label><input type="time" id="fmEndT" value="${esc(fm.endTime)}"></div></div>`;
-    if(k==='meeting'){
+    if(REPK(k)){
       const dd=new Date(dn(fm.date)*DAY).getUTCDate();
       f+=`<div><span class="lab">Repeats</span>${pills('fmRep',[['','Never'],['w1','Weekly'],['w2','Every 2 weeks']],fm.rep)}<div style="height:6px"></div>${pills('fmRep2',[['m1',`Monthly on the ${dd}${[,'st','nd','rd'][dd%10>3||[11,12,13].includes(dd)?0:dd%10]||'th'}`],['mw','Monthly by weekday']],fm.rep)}</div>`;
       if(fm.rep==='mw')f+=`<div><span class="lab">Which</span>${pills('fmNth',[[1,'1st'],[2,'2nd'],[3,'3rd'],[4,'4th'],[-1,'Last']].map(([a,b])=>[String(a),b]),String(fm.nth))}<div style="height:6px"></div>${pills('fmDow',['S','M','T','W','T','F','S'].map((x,i)=>[String(i),x]),String(fm.dow))}<div class="fnote" style="margin-top:8px">Repeats on the <b>${ORD_[fm.nth]} ${DOWL[fm.dow]}</b> of every month.</div></div>`;
@@ -1480,8 +1490,8 @@ function formHTML(){
 }
 function renderDay(){
   const n=calDay;$('dsTitle').textContent=fmt(n,{weekday:'long',month:'long',day:'numeric'});
-  $('dsList').innerHTML=(isPayday(n)?'<div class="dsrow paydsr" style="--k:#34d399"><div><div class="tt">Payday</div><div class="ss">From your payday setting</div></div><b class="lpay">$</b></div>':'')+itemsOn(n).map(it=>`<button class="dsrow${editId===it.id?' on':''}" style="--k:${CK_[keyOf(it)]}" data-edit="${it.id}"><div><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n)||CN_[keyOf(it)])}</div></div>${PEN}</button>`).join('');
-  $('dsBody').innerHTML=dsMode==='list'?`<div class="addbar"><button data-add="off">+ Time off</button><button data-add="event">+ Event</button><button data-add="meeting">+ Meeting</button></div>`:formHTML();
+  $('dsList').innerHTML=(isPayday(n)?'<div class="dsrow paydsr" style="--k:#34d399"><div><div class="tt">Payday</div><div class="ss">From your payday setting</div></div><b class="lpay">$</b></div>':'')+itemsOn(n).map(it=>`<button class="dsrow${editId===it.id?' on':''}" style="--k:${colOf(it)}" data-edit="${it.id}"><div><div class="tt">${esc(titleOf(it))}${it.kind==='off'?`<span class="chip ${it.status}">${ST_[it.status]}</span>`:''}</div><div class="ss">${esc(subOf(it,n)||nameOf(it))}</div></div>${PEN}</button>`).join('');
+  $('dsBody').innerHTML=dsMode==='list'?`<div class="addbar"><button data-add="off">+ Time off</button><button data-add="event">+ Event</button><button data-add="custom">+ Other</button><button data-add="meeting">+ Meeting</button></div>`:formHTML();
 }
 function closeForm(){dsMode='list';editId=null;delAsk=false;renderDay();renderCal()}
 function saveForm(){
@@ -1497,13 +1507,13 @@ function saveForm(){
   }
   const base={kind:k,date:fm.date};
   const it=k==='off'?{...base,cat:fm.cat,status:fm.status,...(fm.end&&fm.end!==fm.date?{end:fm.end}:{})}
-    :{...base,title:fm.title.trim()||(k==='meeting'?'Tech meeting':'Department event'),...(fm.time?{time:fm.time}:{}),...(fm.endTime?{endTime:fm.endTime}:{}),...(k==='meeting'&&fm.rep?{rep:fm.rep}:{}),...(k==='meeting'&&fm.rep==='mw'?{nth:fm.nth,dow:fm.dow}:{})};
+    :{...base,title:fm.title.trim()||(k==='meeting'?'Tech meeting':k==='custom'?(fm.label.trim()||'Reminder'):'Department event'),...(k==='custom'?{label:fm.label.trim()||'Other',color:fm.color||'slate'}:{}),...(fm.time?{time:fm.time}:{}),...(fm.endTime?{endTime:fm.endTime}:{}),...(REPK(k)&&fm.rep?{rep:fm.rep}:{}),...(REPK(k)&&fm.rep==='mw'?{nth:fm.nth,dow:fm.dow}:{})};
   if(dsMode==='edit'){
     const cur=db.cal.find(x=>x.id===editId);if(!cur)return closeForm();
     const before={...cur};
-    for(const f of ['cat','status','end','title','time','endTime','rep','nth','dow'])delete cur[f];
+    for(const f of ['cat','status','end','title','time','endTime','rep','nth','dow','label','color'])delete cur[f];
     Object.assign(cur,it,cur.skip?{skip:cur.skip}:{});
-    if(k==='meeting')cur.date=before.date;               // series keeps its start
+    if(REPK(k)&&before.rep&&cur.rep)cur.date=before.date;               // series keeps its start
     save();closeForm();toast('Saved',()=>{for(const f in cur)delete cur[f];Object.assign(cur,before);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});
   }else{
     const nid=Math.max(Date.now(),...db.cal.map(x=>x.id+1));const add={id:nid,...it};
@@ -1513,9 +1523,10 @@ function saveForm(){
 }
 $('dsList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const it=db.cal.find(x=>x.id===+b.dataset.edit);if(it)startForm(it.kind,it)});
 $('dsBody').addEventListener('click',e=>{
+  const cs=e.target.closest('#fmColor [data-v]');if(cs){syncFm();fm.color=cs.dataset.v;renderDay();return}
   const a=e.target.closest('[data-add]');if(a)return startForm(a.dataset.add);
   const p=e.target.closest('.pills [data-v]');
-  if(p){syncFm();const g=p.parentElement.id;if(g==='fmCat')fm.cat=p.dataset.v;if(g==='fmStat')fm.status=p.dataset.v;if(g==='fmRep'||g==='fmRep2')fm.rep=p.dataset.v;if(g==='fmNth')fm.nth=+p.dataset.v;if(g==='fmDow')fm.dow=+p.dataset.v;renderDay();return}
+  if(p){syncFm();const g=p.parentElement.id;if(g==='fmCat')fm.cat=p.dataset.v;if(g==='fmStat')fm.status=p.dataset.v;if(g==='fmRep'||g==='fmRep2')fm.rep=p.dataset.v;if(g==='fmLabels'){fm.label=p.dataset.v;const prev=db.cal.find(x=>x.kind==='custom'&&x.label===fm.label);if(prev)fm.color=prev.color||fm.color}if(g==='fmNth')fm.nth=+p.dataset.v;if(g==='fmDow')fm.dow=+p.dataset.v;renderDay();return}
   const act=e.target.closest('[data-act]');if(!act)return;
   const cur=db.cal.find(x=>x.id===editId);
   switch(act.dataset.act){

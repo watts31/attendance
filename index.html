@@ -728,7 +728,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <label class="chk"><input type="checkbox" id="pMon"><span>Week starts on Monday<small>For the Calendar tab</small></span></label>
     <label class="chk"><input type="checkbox" id="pCal"><span>Show Calendar tab<small>Track time-off requests, department events and meetings</small></span></label>
     <h4>Extras</h4>
-    <p class="sub" style="margin:0 0 8px">All off until you turn them on.</p>
+    <p class="sub" style="margin:0 0 8px">Every extra below starts <b>off</b> — tick the ones you want. Some need a little setup (for example, Call-out helper uses the number and shift time in <b>Profile</b>).</p>
     <div id="xList"></div>
     </section>
     <section class="spane" data-pane="data" hidden>
@@ -1246,7 +1246,7 @@ $('oAdd').onclick=()=>{const e=oEntry();delete e.date;if(!e.late)delete e.late;$
 const DN=['S','M','T','W','T','F','S'],DL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function renderDays(){$('days').innerHTML=DN.map((d,i)=>`<button data-d="${i}" aria-label="${DL[i]}" aria-pressed="${db.daysOff.includes(i)}">${d}</button>`).join('')}
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;db.daysOff=db.daysOff.includes(i)?db.daysOff.filter(x=>x!==i):[...db.daysOff,i];save();renderDays();render()});
-const XOPTS=[['calrem','Calendar reminders when calling out','Lists that day’s meetings, events and other Calendar items in Call out and when logging an absence'],['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell alert when a Calendar time-off request is still “Submitted” after a week'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
+const XOPTS=[['calrem','Calendar reminders when calling out','Lists that day’s meetings, events and other Calendar items in Call out and when logging an absence'],['callout','Call-out helper','Your call-in deadline, the points it would cost, and a quick call (Settings → Profile for the number)'],['whatif','What-if calculator','Preview your points before logging anything'],['heads','Holiday heads-up','Bell alert when a double-points day is within a week'],['follow','Time-off follow-up','Bell reminder when a time-off request you added to the Calendar is still “Submitted” after a week. You update the status yourself — the app can’t see the system you use to request time off'],['notes','Notes on incidents','Tap an incident in your Record to add a short note'],['shortcuts','Home screen shortcuts','Long-press the app icon for “Log absence” or “Use perk”']];
 function renderX(){$('xList').innerHTML=XOPTS.map(([k,t,d])=>`<label class="chk"><input type="checkbox" data-x="${k}" ${X(k)?'checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}
 const HIDES=[['banner','Status banner','Good standing / warning box at the top'],['clean','Clean days card',''],['next','Next roll-off card','']];
 function renderPay(){const p=db.prefs.pay||{};$('pPay').checked=!!p.on;$('payCfg').hidden=!p.on;
@@ -1297,11 +1297,14 @@ const TOUR=[
  {view:'points',el:'#hero',t:'Active points',x:'Your current total out of 10. The marks show the handbook steps: <b>6</b> coaching, <b>8</b> written warning, <b>10</b> final warning.'},
  {view:'points',el:'#grid2',t:'Clean days & roll-offs',x:'How long you’ve gone without an incident, and a countdown to your next point coming off — after <b>60 clean days</b> or on a point’s <b>12-month anniversary</b>, whichever is first.'},
  {view:'points',el:'#quick',t:'Log an incident',x:'Pick the date, tap <b>Absence</b>, <b>Tardy</b> or <b>Left early</b>, then <b>Submit</b>. Consecutive days and double-points holidays are worked out for you.'},
- {view:'points',el:'.lchips',t:'More tools',x:'<b>More types</b> covers no-shows, leaving before 4 hours and overrides. Turn on <b>Call out</b> and <b>What if</b> in Settings to preview points before anything happens.'},
+ {view:'points',el:'.lchips',t:'More tools',x:'<b>More types</b> covers no-shows, leaving before 4 hours, high-volume overrides and custom points. <b>Call out</b> and <b>What if</b> appear here once you turn them on in Settings.'},
+ {view:'points',el:'#coLink',alt:'.lchips',t:'Calling out',x:'<b>Call out</b> shows what an absence would cost today or tomorrow (including double-points holidays), your <b>call-in deadline</b> — 1 hour before your shift — and a button that opens your dialer with your supervisor\u2019s number. <b>To set it up:</b> Settings → Features → <b>Call-out helper</b>, then Settings → Profile for the <b>number</b> and <b>shift start</b>.'},
+ {view:'points',el:'#wifLink',alt:'.lchips',t:'What if…?',x:'Preview any incident before it happens: your new total, standing, how your roll-off clock shifts and when the point would come off. Nothing is saved. Turn it on in Settings → Features.'},
  {view:'points',el:'#tabs',t:'Your record',x:'Every incident, grouped by month. Tap one for details, notes or to delete it. <b>Upcoming</b> shows exactly when each point rolls off.'},
  {view:'points',el:'#bell',t:'Notifications',x:'A dot here means something needs you — like your <b>monthly backup</b>, a holiday heads-up, or a time-off request still waiting on approval.',pad:6},
- {view:'points',el:'#openSet',t:'Settings',x:'Your name, start date and days off, colors and text size, optional features, and <b>Backup</b>. Everything lives only on this phone — back up monthly.',pad:6},
- {view:'points',el:'#tabbar',t:'Tabs',x:'Switch between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b> (turn it on in Settings). You can also swipe left and right.',pad:0},
+ {view:'points',el:'#openSet',t:'Make it yours',x:'Most of the app is configurable, and <b>many features start off</b>. In Settings → <b>Features</b>, turn on what you want: Call-out helper, What-if, the Calendar (with paydays and meetings), UTO, notes, reminders and more. <b>Profile</b> holds your name, start date and days off; <b>Look</b> has themes, colors and text size.',pad:6},
+ {view:'points',el:'#openSet',t:'Back up monthly',x:'Everything lives only in Chrome on this phone. Settings → <b>Backup</b> saves a file to Downloads — copy it to Google Drive or email it to yourself. The bell reminds you each month.',pad:6},
+ {view:'points',el:'#tabbar',t:'Tabs',x:'Switch between <b>Points</b>, <b>Perks</b> and the <b>Calendar</b> (turn it on in Settings). You can also swipe left and right. Time-off requests you add to the Calendar are for your own tracking — you mark them Approved yourself.',pad:0},
  {view:'perks',el:'#perkSec .card',t:'Surveillance perks',x:'Track your <b>5 early-outs</b> a year here — they never add points. Turn on <b>UTO</b> in Settings to track unpaid time off too.'},
  {view:'points',t:'You’re all set',x:'Log incidents as they happen, check your roll-off countdown, and <b>save a backup file each month</b>. You can replay this tour anytime from Settings → Help.',done:1}
 ];
@@ -1311,7 +1314,7 @@ function startTour(){
   tSteps=TOUR.filter(st=>!st.el||st.view!=='points'||true);tIdx=0;$('tour').hidden=false;showTourStep();
 }
 function endTour(){store.set(TOUR_KEY,'1');$('tour').hidden=true;showView('points');window.scrollTo({top:0});if(typeof syncGuard==='function')syncGuard()}
-function tourTarget(st){if(!st.el)return null;const el=document.querySelector((st.view==='perks'?'#vPerks ':'')+st.el)||document.querySelector(st.el);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?el:null}
+function tourTarget(st){if(!st.el)return null;const vis=q=>{const e=q&&document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height?e:null};const el=vis((st.view==='perks'?'#vPerks ':'')+st.el)||vis(st.el)||vis(st.alt);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?el:null}
 function showTourStep(){
   const st=tSteps[tIdx];if(!st)return endTour();
   if(curView!==st.view)showView(st.view);
@@ -1401,7 +1404,7 @@ function notices(){
       out.push({k:'hv:'+key,t:`${nm} ${n===T?'is today':'is coming up'}`,p:`Points are doubled ${s0===e?`on ${esc(fmt(s0,{weekday:'short',month:'short',day:'numeric'}))}`:`${esc(fmt(s0,{weekday:'short',month:'short',day:'numeric'}))} – ${esc(fmt(e,{weekday:'short',month:'short',day:'numeric'}))}`}.`,b:[['hvok:'+key,'Got it']]});break}}
   if(X('follow')&&db.prefs.cal){const dis=getArr(FUDIS);
     for(const it of db.cal)if(it.kind==='off'&&it.status==='sub'&&it.id>1e12&&!dis.includes(it.id)){const made=Math.floor(it.id/DAY);if(T-made<7)continue;
-      out.push({k:'fu:'+it.id,t:`${it.cat==='uto'?'UTO':'PTO'} request still Submitted`,p:`${esc(fmt(dn(it.date),{month:'short',day:'numeric'}))}${it.end?` – ${esc(fmt(dn(it.end),{month:'short',day:'numeric'}))}`:''} was requested ${T-made} days ago. Approved yet?`,b:[['funo:'+it.id,'Dismiss'],['fuok:'+it.id,'Mark approved']]})}}
+      out.push({k:'fu:'+it.id,t:`${it.cat==='uto'?'UTO':'PTO'} request still Submitted`,p:`${esc(fmt(dn(it.date),{month:'short',day:'numeric'}))}${it.end?` – ${esc(fmt(dn(it.end),{month:'short',day:'numeric'}))}`:''} was added ${T-made} days ago and is still marked Submitted. Heard back? Update it here — the app can\u2019t see your PTO system.`,b:[['funo:'+it.id,'Dismiss'],['fuok:'+it.id,'Mark approved']]})}}
   return out;
 }
 function renderBell(){
@@ -1586,7 +1589,7 @@ function formHTML(){
   if(k==='off'){
     f+=`<div><span class="lab">Type</span>${pills('fmCat',[['pto','PTO'],['uto','UTO']],fm.cat)}</div>
       <div class="two"><div><label for="fmDate">From</label><input type="date" id="fmDate" value="${esc(fm.date)}"></div><div><label for="fmEnd">Through (optional)</label><input type="date" id="fmEnd" value="${esc(fm.end)}" min="${esc(fm.date)}"></div></div>
-      <div><span class="lab">Status</span>${pills('fmStat',Object.entries(ST_),fm.status,'st')}</div>`;
+      <div><span class="lab">Status</span>${pills('fmStat',Object.entries(ST_),fm.status,'st')}<div class="fnote" style="margin-top:8px">For your own tracking only. You set and update the status here — it isn\u2019t connected to the system you use to submit PTO or UTO.</div></div>`;
   }else{
     if(k==='custom'){const used=[...new Set(db.cal.filter(x=>x.kind==='custom'&&x.label).map(x=>x.label))].slice(0,6);
       f+=`<div><label for="fmLabel">Type</label><input id="fmLabel" maxlength="20" value="${esc(fm.label)}" placeholder="e.g. Email, Report, Reminder">${used.length?`<div class="pills" id="fmLabels" style="margin-top:8px">${used.map(u=>`<button type="button" data-v="${esc(u)}" aria-pressed="${u===fm.label}">${esc(u)}</button>`).join('')}</div>`:''}</div>

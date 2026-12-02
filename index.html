@@ -871,7 +871,8 @@ const titleOf=it=>it.kind==='off'?`${CN_[it.cat]} request`:(it.title||CN_[it.kin
 function subOf(it,n){
   const p=[];
   if(it.kind==='off')p.push(it.end&&it.end!==it.date?`${short(dn(it.date))} – ${short(dn(it.end))} · ${dn(it.end)-dn(it.date)+1} days`:'1 day');
-  if(it.time)p.push(t12(it.time));
+  if(it.time&&it.endTime){const a=t12(it.time),b=t12(it.endTime),sa=a.slice(-2)===b.slice(-2);p.push(`${sa?a.slice(0,-3):a} – ${b}`)}
+  else if(it.time)p.push(t12(it.time));
   if(it.kind==='meeting'&&it.rep)p.push(REP_[it.rep]);
   return p.join(' · ');
 }
@@ -911,7 +912,7 @@ function renderDay(){
       <div><label>Status</label><div class="stat" id="fStat" style="margin-right:0">${Object.entries(ST_).map(([k,l])=>`<button data-s="${k}" aria-pressed="${dsF.status===k}">${l}</button>`).join('')}</div></div></div>`;
   }else{
     f=`<div class="fgrid"><div><label for="fTitle">Title</label><input id="fTitle" maxlength="40" placeholder="${dsType==='meeting'?'Tech meeting':'Department event'}"></div>
-      <div><label for="fTime">Time (optional)</label><input type="time" id="fTime"></div>
+      <div class="two"><div><label for="fTime">Start (optional)</label><input type="time" id="fTime"></div><div><label for="fEndT">End (optional)</label><input type="time" id="fEndT"></div></div>
       ${dsType==='meeting'?`<div><label>Repeats</label><div class="segs four" id="fRep">${Object.entries(REP_).map(([k,l])=>`<button data-r="${k}" aria-pressed="${dsF.rep===k}">${l==='Every 2 weeks'?'2 weeks':l}</button>`).join('')}</div></div>`:''}</div>`;
   }
   $('dsForm').innerHTML=f;
@@ -936,8 +937,10 @@ $('dsAdd').onclick=()=>{
   if(dsType==='off'){const end=$('fEnd').value;if(end&&end<d){$('dsMsg').textContent='End date is before the start.';return}
     if(db.cal.some(x=>x.kind==='off'&&x.cat===dsF.cat&&occurs(x,calDay))){$('dsMsg').textContent=`${CN_[dsF.cat]} is already on this day.`;return}
     it={id,kind:'off',cat:dsF.cat,date:d,...(end&&end!==d?{end}:{}),status:dsF.status};}
-  else{const title=$('fTitle').value.trim()||(dsType==='meeting'?'Tech meeting':'Department event'),time=$('fTime').value;
-    it={id,kind:dsType,date:d,title,...(time?{time}:{}),...(dsType==='meeting'&&dsF.rep?{rep:dsF.rep}:{})};}
+  else{const title=$('fTitle').value.trim()||(dsType==='meeting'?'Tech meeting':'Department event'),time=$('fTime').value,endTime=$('fEndT').value;
+    if(endTime&&!time){$('dsMsg').textContent='Add a start time too.';return}
+    if(endTime&&endTime<=time){$('dsMsg').textContent='End time is before the start.';return}
+    it={id,kind:dsType,date:d,title,...(time?{time}:{}),...(endTime?{endTime}:{}),...(dsType==='meeting'&&dsF.rep?{rep:dsF.rep}:{})};}
   db.cal.push(it);save();renderDay();renderCal();
   $('dsMsg').textContent='✓ Added';
   toast(`${titleOf(it)} · ${short(calDay)}`,()=>{db.cal=db.cal.filter(x=>x!==it);save();renderCal();if($('daySheet').classList.contains('open'))renderDay()});

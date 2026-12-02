@@ -139,6 +139,12 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .banner{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--amber) 16%,var(--card));border:1px solid var(--amber);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:12px;font-size:14px}
 .banner.on{display:flex}.banner span{flex:1}.banner button{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--amber);color:#2a1a00;font-weight:700}
 .cust{display:none;gap:8px;margin:-2px 0 10px}.cust.on{display:flex}
+/* duplicate guards */
+.imsg{min-height:20px;font-size:14px;margin-top:8px;color:var(--ai)}.imsg.bad{color:var(--amber)}
+.staged div.new{background:var(--at);border-radius:8px}
+.dupe{display:none;align-items:center;gap:10px;background:color-mix(in srgb,var(--amber) 14%,var(--card));border:1px solid var(--amber);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:10px;font-size:14px}
+.dupe.on{display:flex}.dupe span{flex:1}.dupe button{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--amber);color:#2a1a00;font-weight:700}
+.qsum .warn{color:var(--amber);display:block;font-size:13px}
 /* submit bar */
 .quick button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on)}
 .quick button[aria-pressed=true] small{color:var(--on);opacity:.85}
@@ -231,6 +237,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
   </div>
 
   <h2>Record</h2>
+  <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="active" aria-selected="true">Active</button>
     <button role="tab" data-t="all" aria-selected="false">All</button>
@@ -262,6 +269,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <label class="chk"><input type="checkbox" id="iLate"><span>Late call-in +½</span></label>
     <label class="chk"><input type="checkbox" id="iDouble"><span>High-volume day ×2</span></label>
     <button class="ghost" id="iAdd" style="width:100%">Add to list</button>
+    <div class="imsg" id="iMsg" aria-live="polite"></div>
     <div class="staged" id="iList"></div>
     <div class="add"><button class="ghost" id="iCancel">Discard all</button><div class="pv" id="iCount" style="text-align:right"></div><button class="primary" id="iFinish">Finish</button></div>
   </div>
@@ -439,7 +447,9 @@ function render(){
   document.querySelectorAll('#quick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===qSel));
   $('qBar').classList.toggle('on',!!qSel);
   if(qSel){const q=preview({date:sel(),type:qSel}),p=pointsOf(q);
-    $('qWhat').textContent=`${labelOf(q)} · +${num(p)} ${p===1?'pt':'pts'}`;
+    const dup=db.entries.some(y=>y.date===sel()&&y.type===qSel);
+    $('qWhat').innerHTML=esc(`${labelOf(q)} · +${num(p)} ${p===1?'pt':'pts'}`)+(dup?'<span class="warn">Already logged for this date</span>':'');
+    $('qSubmit').disabled=dup;
     $('qWhen').textContent=fmt(dn(sel()),{weekday:'long',month:'short',day:'numeric',year:'numeric'});}
   // perks
   const yp=db.perks.filter(p=>p.startsWith(YR)).sort(),used=yp.length;
@@ -448,7 +458,7 @@ function render(){
   const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   $('perks').innerHTML=Array.from({length:Math.max(PM,used)},(_,k)=>k<used?`<span class="on">${CK}</span>`:`<span>${k+1}</span>`).join('');
   $('perkLog').innerHTML=[...yp].reverse().map((p,k)=>`<div class="item"><span class="dot"></span><div><div class="t">Early out #${used-k}</div><div class="d">${esc(fmt(dn(p),{weekday:'long',month:'short',day:'numeric',year:'numeric'}))}</div></div><div class="pts">perk</div><button class="x" data-perk="${esc(p)}" aria-label="Remove">✕</button></div>`).join('');
-  const pd=$('perkDate').value;$('usePerk').disabled=!pd||(pd.startsWith(YR)&&used>=PM);
+  const pd=$('perkDate').value;$('usePerk').disabled=!pd||(pd.startsWith(YR)&&used>=PM)||db.perks.includes(pd);
   renderList(s,f);
 }
 
@@ -462,7 +472,15 @@ function rowHTML(i){
   const conf=confirmId===i.id?`<div class="confirm">Delete this entry?<button data-no>Cancel</button><button class="del" data-yes="${i.id}">Delete</button></div>`:'';
   return `<div class="item ${off?'off':''}" style="--c:${t.c}"><span class="dot"></span><div><div class="t">${esc(labelOf(i))}</div><div class="d">${esc(d)}</div></div><div class="pts">${pts}</div><button class="x" data-del="${i.id}" aria-label="Delete">✕</button>${conf}</div>`;
 }
+function dupes(){
+  const seen=new Map(),extra=[];
+  for(const e of [...db.entries].sort((a,b)=>a.id-b.id)){const k=e.date+'|'+e.type;if(seen.has(k))extra.push(e.id);else seen.set(k,1)}
+  const pe=db.perks.length-new Set(db.perks).size;
+  return {extra,pe,n:extra.length+pe};
+}
 function renderList(s,f){
+  const d=dupes();$('dupe').classList.toggle('on',d.n>0);
+  $('dupeTxt').textContent=`Found ${d.n} duplicate entr${d.n===1?'y':'ies'} (same date and type).`;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   const items=[...s.items].reverse();let h='';
   if(tab==='active'){const a=items.filter(i=>i.left>0);h=a.length?a.map(rowHTML).join(''):db.entries.length?'<div class="empty">Nothing active. Clean record.</div>':'<div class="empty">No entries yet. Moving from another copy? Settings → Restore from code.</div>'}
@@ -497,6 +515,9 @@ $('list').addEventListener('click',e=>{
   else if(no){confirmId=null;render()}
   else if(yes){const id=+yes.dataset.yes,gone=db.entries.find(x=>x.id===id);db.entries=db.entries.filter(x=>x.id!==id);save();confirmId=null;render();toast('Entry deleted',()=>{db.entries.push(gone);save();render()})}
 });
+$('dupeFix').onclick=()=>{const d=dupes(),before={entries:JSON.parse(JSON.stringify(db.entries)),perks:[...db.perks]};
+  db.entries=db.entries.filter(e=>!d.extra.includes(e.id));db.perks=[...new Set(db.perks)];save();render();
+  toast(`Removed ${d.n} duplicate${d.n===1?'':'s'}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()})};
 $('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('show')});
 
 // Other / override sheet
@@ -540,35 +561,45 @@ $('restoreBk').onclick=()=>{try{let v=JSON.parse(atob($('bk').value.trim()));
   catch(e){$('bkMsg').textContent='That code didn’t work — check you pasted all of it.'}};
 
 // Import mode: entries are staged (saved, but not counted) until Finish
+const kindOf=x=>x.type==='consec'?'absence':x.type;
+const sameAs=(a,b)=>a.date===b.date&&kindOf(a)===kindOf(b);
 const IMP='attendance.import';
-let staged=[];try{staged=JSON.parse(store.get(IMP))||[]}catch(e){}
+let lastSid=null,staged=[];try{staged=JSON.parse(store.get(IMP))||[]}catch(e){}
 const saveStaged=()=>store.set(IMP,JSON.stringify(staged));
 const INAME={consec:'Consecutive absence',perk:'Early-out perk'};
 function renderImp(){
-  $('iList').innerHTML=[...staged].sort((a,b)=>a.date<b.date?1:-1).map(x=>`<div><span>${esc(fmt(dn(x.date)))} · ${esc(INAME[x.type]||TYPES[x.type].name)}${x.late?' + late call':''}${x.double?' ×2':''}</span><button data-s="${x.sid}" aria-label="Remove">✕</button></div>`).join('')||'<p class="sub">Nothing added yet.</p>';
+  $('iList').innerHTML=[...staged].sort((a,b)=>a.date<b.date?1:-1).map(x=>`<div class="${x.sid===lastSid?'new':''}" data-row="${x.sid}"><span>${esc(fmt(dn(x.date)))} · ${esc(INAME[x.type]||TYPES[x.type].name)}${x.late?' + late call':''}${x.double?' ×2':''}</span><button data-s="${x.sid}" aria-label="Remove">✕</button></div>`).join('')||'<p class="sub">Nothing added yet.</p>';
   $('iCount').textContent=staged.length?`${staged.length} waiting`:'';
   $('iFinish').disabled=!staged.length;
   $('impBanner').classList.toggle('on',staged.length>0);
   $('impBannerTxt').textContent=`Import paused · ${staged.length} entr${staged.length===1?'y':'ies'} waiting`;
 }
-const openImp=()=>{$('iDate').max=todayStr;if(!$('iDate').value)$('iDate').value=todayStr;renderImp();$('sheet').classList.remove('open');$('imp').classList.add('open')};
+const openImp=()=>{$('iMsg').textContent='';lastSid=null;$('iDate').max=todayStr;if(!$('iDate').value)$('iDate').value=todayStr;renderImp();$('sheet').classList.remove('open');$('imp').classList.add('open')};
 $('openImp').onclick=openImp;$('impResume').onclick=openImp;
 $('iAdd').onclick=()=>{const d=$('iDate').value;if(!d)return;const t=$('iType').value;
-  staged.push({sid:Date.now()+Math.random(),date:d,type:t,late:$('iLate').checked&&(t==='absence'||t==='consec'),double:$('iDouble').checked&&t!=='perk'});
-  saveStaged();$('iLate').checked=false;$('iDouble').checked=false;renderImp()};
+  const x={sid:Date.now()+Math.random(),date:d,type:t,late:$('iLate').checked&&(t==='absence'||t==='consec'),double:$('iDouble').checked&&t!=='perk'};
+  const nm=`${fmt(dn(d))} · ${INAME[t]||TYPES[t].name}`;
+  const msg=(m,bad)=>{$('iMsg').textContent=m;$('iMsg').className='imsg'+(bad?' bad':'')};
+  if(staged.some(y=>sameAs(y,x)))return msg(`${nm} is already on the list.`,true);
+  if(t==='perk'?db.perks.includes(d):db.entries.some(y=>sameAs(y,x)))return msg(`${nm} is already in your record.`,true);
+  staged.push(x);lastSid=x.sid;saveStaged();$('iLate').checked=false;$('iDouble').checked=false;renderImp();
+  msg(`✓ Added ${nm} — ${staged.length} waiting`);
+  const r=document.querySelector(`[data-row="${x.sid}"]`);if(r)r.scrollIntoView({block:'nearest'})};
 $('iList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;staged=staged.filter(x=>String(x.sid)!==b.dataset.s);saveStaged();renderImp()});
 $('iCancel').onclick=()=>{staged=[];saveStaged();renderImp();$('imp').classList.remove('open')};
 $('iFinish').onclick=()=>{
   const before={entries:JSON.parse(JSON.stringify(db.entries)),perks:[...db.perks]},n=staged.length;
   let id=nextId();
+  let skipped=0;
   for(const x of staged.sort((a,b)=>a.date<b.date?-1:1)){
+    if(x.type==='perk'?db.perks.includes(x.date):db.entries.some(y=>sameAs(y,x))){skipped++;continue}
     if(x.type==='perk'){db.perks.push(x.date);continue}
     const e={id:id++,date:x.date,type:x.type==='consec'?'absence':x.type};
     if(x.type==='consec')e.fc=true;if(x.late)e.late=true;if(x.double)e.double=true;
     db.entries.push(e);
   }
   staged=[];saveStaged();save();$('imp').classList.remove('open');tab='all';renderImp();render();
-  toast(`Imported ${n} entr${n===1?'y':'ies'}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()});
+  toast(`Imported ${n-skipped} entr${n-skipped===1?'y':'ies'}${skipped?` · skipped ${skipped} already recorded`:''}`,()=>{db.entries=before.entries;db.perks=before.perks;save();render()});
 };
 renderImp();
 new MutationObserver(()=>document.documentElement.classList.toggle('lock',!!document.querySelector('.sheet.open'))).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});

@@ -269,6 +269,8 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .stabs button{flex:none;height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:14px;font-weight:600}
 .stabs button[aria-selected=true]{background:var(--at);border-color:var(--teal);color:var(--ai)}
 .spane>h4:first-child{margin-top:10px}
+.wlink{display:block;width:100%;margin-top:10px;padding:6px 2px;border:0;background:none;text-align:left;color:var(--ai);font-size:14px;font-weight:600}
+.wlink span{color:var(--mute);font-weight:400;margin-left:4px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -387,18 +389,10 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
       <button data-q="early">Left early<small>½ pt</small></button>
     </div>
     <button class="other" id="openOther">Other / override…</button>
+    <button class="wlink" id="wifLink" hidden>What if…? <span>Preview points before logging</span></button>
     <p class="hint" id="hint"></p>
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
-
-  <div id="wifSec" hidden>
-  <h2>What if?</h2>
-  <section class="card">
-    <div class="two"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate"></div><div><label class="f">Incident</label><select id="wType" class="wsel"><option value="absence">Absence</option><option value="tardy">Tardy</option><option value="early">Left early</option><option value="early4">Left before 4 hrs</option><option value="ncns">No show</option></select></div></div>
-    <div class="wres" id="wRes"></div>
-    <p class="sub" style="margin:8px 0 0">Just a preview — nothing is saved.</p>
-  </section>
-  </div>
 
   <h2>Record</h2>
   <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
@@ -481,6 +475,15 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="imsg" id="iMsg" aria-live="polite"></div>
     <div class="staged" id="iList"></div>
     <div class="add"><button class="ghost" id="iCancel">Discard all</button><div class="pv" id="iCount" style="text-align:right"></div><button class="primary" id="iFinish">Finish</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="wifSheet">
+  <div class="panel" role="dialog" aria-label="What if">
+    <div style="display:flex;align-items:center"><h3>What if…?</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <div class="two"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate"></div><div><label class="f">Incident</label><select id="wType" class="wsel"><option value="absence">Absence</option><option value="tardy">Tardy</option><option value="early">Left early</option><option value="early4">Left before 4 hrs</option><option value="ncns">No show</option></select></div></div>
+    <div class="wres" id="wRes"></div>
+    <p class="sub" style="margin:8px 0 0">Just a preview — nothing is saved.</p>
   </div>
 </div>
 
@@ -799,7 +802,7 @@ function renderUto(CK){
 const LV=(t,max)=>max===5?(t>=5?['5 points during orientation — separation level','var(--red)']:t>0?[`Orientation — ${ptw(5-t)} before the limit`,'var(--amber)']:['Orientation — clean','#34d399'])
   :t>=10.5?['Separation level','var(--red)']:t>=10?['Final written warning','var(--red)']:t>=8?['Written warning level','var(--red)']:t>=6?['Documented coaching level','var(--amber)']:['Good standing','#34d399'];
 function renderWhatIf(){
-  $('wifSec').hidden=!X('whatif');if(!X('whatif'))return;
+  $('wifLink').hidden=!X('whatif');if(!X('whatif')||!$('wifSheet').classList.contains('open'))return;
   if(!$('wDate').value)$('wDate').value=todayStr;
   const d=$('wDate').value,ty=$('wType').value,D=Math.max(T,dn(d));
   const hyp={id:-9,date:d,type:ty},withE=[...db.entries,hyp];
@@ -811,6 +814,7 @@ function renderWhatIf(){
   $('wRes').style.setProperty('--wc',col);
   $('wRes').innerHTML=`Adds <b>+${num(hi.pts)}</b>${hi.hv?` · ${esc(hi.hvWhy)} ×2`:''}${hi.consec?' · consecutive':''}<br>You\u2019d be at <b>${num(w.total)}</b> / ${max}${D>T?` on ${esc(short(D))}`:''} — <span class="lv">${esc(lv)}</span><br>Next roll-off: ${esc(nx(fb))}${(fb&&fw&&fb.day===fw.day)||(!fb&&!fw)?' (no change)':` → <b>${esc(nx(fw))}</b>`}`;
 }
+$('wifLink').onclick=()=>{$('wDate').value=$('date').value||todayStr;$('wifSheet').classList.add('open');renderWhatIf()};
 $('wDate').addEventListener('input',renderWhatIf);$('wType').addEventListener('change',renderWhatIf);
 function rowHTML(i){
   const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;

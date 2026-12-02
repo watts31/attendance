@@ -319,6 +319,41 @@ html[data-theme=light] .chip{filter:brightness(.75)}
 .coact{margin-top:auto;padding-top:16px}
 .coact .cocall{margin-top:0}
 .warn{color:var(--amber)}
+/* record v2 */
+.rhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.rhead h2{margin-bottom:10px}
+#recSum{font-size:13px;color:var(--mute);margin-right:2px}
+.rmon{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.02em;margin:14px 4px 6px}
+.rgroup{border:1px solid color-mix(in srgb,var(--teal) 16%,var(--line));border-radius:16px;overflow:hidden;background:var(--card)}
+.ritem+.ritem{border-top:1px solid var(--line)}
+.rmain{display:flex;align-items:center;gap:12px;width:100%;padding:12px 10px 12px 12px;border:0;background:none;text-align:left;color:var(--ink)}
+.rdate{flex:none;width:44px;height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 14%,var(--card2));line-height:1.05}
+.rdate b{font-size:18px}.rdate small{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.rtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{font-size:12.5px;color:var(--mute)}.rs.done{color:#34d399}.rs.part{color:var(--amber)}
+html[data-theme=light] .rs.done{color:#059669}
+.rnote{font-size:12.5px;color:var(--ink);opacity:.8;border-left:2px solid var(--line);padding-left:8px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpts{flex:none;min-width:44px;text-align:center;font-weight:700;font-size:14px;padding:4px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-variant-numeric:tabular-nums}
+.rpts s{color:var(--mute)}
+.ritem.off .rpts{background:var(--card2)}
+.ritem.off .rdate{background:var(--card2)}.ritem.off .rt{color:var(--mute)}
+.chev{flex:none;width:16px;height:16px;color:var(--mute);transition:transform .2s}
+.ritem.open .chev{transform:rotate(90deg)}
+.rdet{padding:2px 14px 14px 68px;font-size:13.5px}
+.rdet>div:not(.ract):not(.noted){display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.rdet span{color:var(--mute)}.rdet b{font-weight:600;text-align:right}.rdet small{color:var(--mute);font-weight:400}
+.ract{display:flex;align-items:center;gap:8px;margin-top:10px}.ract .sp{flex:1;color:var(--mute)}
+.ract button{height:36px;padding:0 14px;border-radius:9px;font-size:13px}
+.ract .rdel{border:1px solid color-mix(in srgb,var(--red) 50%,var(--line));background:none;color:var(--red);font-weight:600}
+.ract .del{border:0;background:var(--red);color:#fff;font-weight:600}
+.tline{position:relative;margin:4px 0 8px;padding-left:4px}
+.tl{position:relative;display:flex;gap:12px;align-items:flex-start;padding:0 0 16px 20px}
+.tl::before{content:'';position:absolute;left:5px;top:14px;bottom:-2px;width:2px;background:var(--line)}
+.tl:last-child::before{display:none}
+.tdot{position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px var(--at)}
+.tbody{flex:1;min-width:0}.tdate{font-weight:600;font-size:14.5px}.tdate small{color:var(--mute);font-weight:400;margin-left:4px}
+.tdesc{font-size:13px;color:var(--mute)}
+.tpts{flex:none;text-align:right;line-height:1.2}.tpts span{display:block;font-size:12px;color:#34d399;font-weight:700}.tpts b{font-size:18px}
 /* bell */
 .bellwrap{position:relative;margin-left:auto}
 .bellwrap+.icon-btn{margin-left:0}
@@ -445,7 +480,7 @@ html:not([data-theme=light]) .toast button{color:color-mix(in srgb,var(--teal) 6
     <div class="confirmbar" id="qBar"><div class="qsum"><b id="qWhat"></b><span id="qWhen"></span></div><button class="ghost" id="qCancel">Cancel</button><button class="primary" id="qSubmit">Submit</button></div>
   </section>
 
-  <h2>Record</h2>
+  <div class="rhead"><h2>Record</h2><span id="recSum"></span></div>
   <div class="dupe" id="dupe"><span id="dupeTxt"></span><button id="dupeFix">Remove extras</button></div>
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="active" aria-selected="true">Active</button>
@@ -984,16 +1019,33 @@ $('wDate').addEventListener('input',renderWhatIf);
 $('wType').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){wTy=b.dataset.v;renderWhatIf()}});
 $('wQuick').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){$('wDate').value=ds(T+ +b.dataset.d);renderWhatIf()}});
 $('wLate').addEventListener('change',renderWhatIf);
+let openRow=null;
+const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 function rowHTML(i){
-  const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts;
-  let d=fmt(i.day)+(i.hv?` · ${i.hvWhy}`:'');
-  if(i.pts===0)d+=' · no points';
-  else if(off){const ev=i.events[i.events.length-1];d+=` · off ${short(ev.day)} (${ev.why==='60-day'?'60 clean days':'12 months'})`}
-  else{d+=` · off by ${short(plusYear(i.day))}`;if(i.type==='ncns')d+=' (no-shows stay 12 months)';if(partial)d+=` · ${num(i.pts-i.left)} removed`}
-  const pts=off?`<s>+${num(i.pts)}</s>`:partial?`<s>+${num(i.pts)}</s>+${num(i.left)}`:`+${num(i.pts)}`;
-  const noteOn=X('notes'),note=noteOn&&i.note?`<i>${esc(i.note)}</i>`:'',ed=noteOn&&noteId===i.id?`<div class="noted"><textarea id="noteTa" maxlength="200" placeholder="e.g. Doctor's note turned in">${esc(i.note||'')}</textarea><div class="btns"><button class="ghost" data-ncancel>Cancel</button><button class="primary" data-nsave="${i.id}">Save note</button></div></div>`:'';
-  const conf=confirmId===i.id?`<div class="confirm">Delete this entry?<button data-no>Cancel</button><button class="del" data-yes="${i.id}">Delete</button></div>`:'';
-  return `<div class="item ${off?'off':''}" style="--c:${t.c}"><span class="dot"></span><div ${noteOn?`data-note="${i.id}" title="Tap to add a note"`:''}><div class="t">${esc(labelOf(i))}</div><div class="d">${esc(d)}${note}</div></div><div class="pts">${pts}</div><button class="x" data-del="${i.id}" aria-label="Delete">✕</button>${conf}${ed}</div>`;
+  const t=TYPES[i.type],off=i.pts>0&&i.left<=0,partial=i.pts>0&&i.left>0&&i.left<i.pts,ev=i.events[i.events.length-1],open=openRow===i.id;
+  let st,stc='';
+  if(off){st=`Came off ${short(ev.day)} · ${ev.why==='60-day'?'60 clean days':'12 months'}`;stc='done'}
+  else if(partial){st=`${num(i.left)} of ${num(i.pts)} still active`;stc='part'}
+  else st=`Active · off by ${short(plusYear(i.day))}`;
+  const tags=[];if(i.hv)tags.push(`${i.hvWhy} ×2`);if(i.late)tags.push('late call +½');if(i.type==='ncns')tags.push('stays 12 months');
+  const noteOn=X('notes'),note=noteOn&&i.note?`<div class="rnote">${esc(i.note)}</div>`:'';
+  let det='';
+  if(open){
+    const lines=[`<div><span>Date</span><b>${esc(fmt(i.day,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}</b></div>`,
+      `<div><span>Points</span><b>+${num(i.pts)}${tags.length?` <small>(${esc(tags.join(', '))})</small>`:''}</b></div>`,
+      `<div><span>Status</span><b>${esc(off||partial?st:'Active')}</b></div>`];
+    if(!off)lines.push(`<div><span>Latest roll-off</span><b>${esc(fmt(plusYear(i.day)))}</b></div>`);
+    det=`<div class="rdet">${lines.join('')}${noteOn&&noteId===i.id?`<div class="noted"><textarea id="noteTa" maxlength="200" placeholder="e.g. Doctor's note turned in">${esc(i.note||'')}</textarea><div class="btns"><button class="ghost" data-ncancel>Cancel</button><button class="primary" data-nsave="${i.id}">Save note</button></div></div>`:''}
+      ${confirmId===i.id?`<div class="ract"><span class="sp">Delete this entry?</span><button class="ghost" data-no>Cancel</button><button class="del" data-yes="${i.id}">Delete</button></div>`
+       :`<div class="ract">${noteOn&&noteId!==i.id?`<button class="ghost" data-note="${i.id}">${i.note?'Edit note':'Add note'}</button>`:''}<span class="sp"></span><button class="rdel" data-del="${i.id}">Delete</button></div>`}</div>`;
+  }
+  const d=new Date(i.day*DAY);
+  return `<div class="ritem${off?' off':''}${open?' open':''}" style="--c:${t.c}">
+    <button class="rmain" data-open="${i.id}" aria-expanded="${open}">
+      <span class="rdate"><b>${d.getUTCDate()}</b><small>${esc(fmt(i.day,{weekday:'short'}))}</small></span>
+      <span class="rtxt"><span class="rt">${esc(labelOf(i))}</span><span class="rs ${stc}">${esc(st)}</span>${note}</span>
+      <span class="rpts">${off?`<s>+${num(i.pts)}</s>`:partial?`+${num(i.left)}`:`+${num(i.pts)}`}</span>${CHEV}
+    </button>${det}</div>`;
 }
 function dupes(){
   const seen=new Map(),extra=[];
@@ -1006,11 +1058,14 @@ function renderList(s,f){
   $('dupeTxt').textContent=`Found ${d.n} duplicate entr${d.n===1?'y':'ies'} (same date and type).`;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   const items=[...s.items].reverse();let h='';
-  if(tab==='active'){const a=items.filter(i=>i.left>0);h=a.length?a.map(rowHTML).join(''):db.entries.length?'<div class="empty">Nothing active. Clean record.</div>':'<div class="empty">No entries yet. Moving from another copy? Settings → Restore from code.</div>'}
-  else if(tab==='all'){h=items.length?items.map(rowHTML).join(''):'<div class="empty">No entries yet. Moving from another copy? Settings → Restore from code.</div>'}
+  const act=items.filter(i=>i.left>0);
+  $('recSum').textContent=act.length?`${act.length} active · ${num(s.total)} pt${s.total===1?'':'s'}`:'';
+  const group=list=>{let out='',cur='';for(const i of list){const m=fmt(i.day,{month:'long',year:'numeric'});if(m!==cur){if(cur)out+='</div>';out+=`<div class="rmon">${esc(m)}</div><div class="rgroup">`;cur=m}out+=rowHTML(i)}return out+(cur?'</div>':'')};
+  if(tab==='active'){h=act.length?group(act):db.entries.length?'<div class="empty">Nothing active. Clean record.</div>':'<div class="empty">No entries yet. Moving from another copy? Settings → Backup.</div>'}
+  else if(tab==='all'){h=items.length?group(items):'<div class="empty">No entries yet. Moving from another copy? Settings → Backup.</div>'}
   else{
     const up=f.log.filter(l=>l.day>T);let run=s.total;
-    h=up.length?`<div class="card" style="padding:6px 16px">${up.map(l=>{run-=l.pts;return `<div class="up"><span>${short(l.day)}<br><small class="sub">${esc(short(l.item.day))} ${esc(labelOf(l.item).toLowerCase())} · ${l.why==='60-day'?'60 clean days':'12 months'}</small></span><b>−${num(l.pts)} → ${num(run)}</b></div>`}).join('')}</div><p class="sub" style="padding:0 4px">If you have no new incidents. Any new point restarts the 60-day count.</p>`
+    h=up.length?`<div class="tline">${up.map(l=>{run-=l.pts;return `<div class="tl"><span class="tdot"></span><div class="tbody"><div class="tdate">${esc(fmt(l.day,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))} <small>in ${l.day-T} day${l.day-T===1?'':'s'}</small></div><div class="tdesc">${esc(short(l.item.day))} ${esc(labelOf(l.item).toLowerCase())} · ${l.why==='60-day'?'60 clean days':'12-month anniversary'}</div></div><div class="tpts"><span>−${num(l.pts)}</span><b>${num(run)}</b></div></div>`}).join('')}</div><p class="sub" style="padding:0 4px">If you have no new incidents. Any new point restarts the 60-day count.</p>`
       :'<div class="empty">Nothing scheduled to roll off.</div>';
   }
   $('list').innerHTML=h;
@@ -1038,16 +1093,16 @@ $('useUto').addEventListener('click',()=>{const d=$('utoDate').value;if(utoCheck
 $('utoLog').addEventListener('click',e=>{const b=e.target.closest('[data-uto]');if(!b)return;const u=db.uto.find(x=>x.d===b.dataset.uto);if(!u)return;
   db.uto=db.uto.filter(x=>x!==u);save();render();toast('UTO removed',()=>{db.uto.push(u);save();render()})});
 $('perkLog').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(!b)return;const d=b.dataset.perk,i=db.perks.indexOf(d);if(i>-1){db.perks.splice(i,1);save();render();toast('Perk removed',()=>{db.perks.push(d);save();render()})}});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;confirmId=null;openRow=null;noteId=null;render()});
 $('list').addEventListener('click',e=>{
-  const nt=e.target.closest('[data-note]'),ns=e.target.closest('[data-nsave]'),nc=e.target.closest('[data-ncancel]');
-  if(ns){const it=db.entries.find(x=>x.id===+ns.dataset.nsave),v=$('noteTa').value.trim();if(it){if(v)it.note=v;else delete it.note;save()}noteId=null;render();toast(v?'Note saved':'Note removed');return}
-  if(nc){noteId=null;render();return}
-  if(nt&&!e.target.closest('.noted')){noteId=noteId===+nt.dataset.note?null:+nt.dataset.note;confirmId=null;render();if(noteId)setTimeout(()=>$('noteTa')&&$('noteTa').focus(),0);return}
-  const del=e.target.closest('[data-del]'),yes=e.target.closest('[data-yes]'),no=e.target.closest('[data-no]');
-  if(del){confirmId=+del.dataset.del;render()}
-  else if(no){confirmId=null;render()}
-  else if(yes){const id=+yes.dataset.yes,gone=db.entries.find(x=>x.id===id);db.entries=db.entries.filter(x=>x.id!==id);save();confirmId=null;render();toast('Entry deleted',()=>{db.entries.push(gone);save();render()})}
+  const g=q=>e.target.closest(q);
+  if(g('[data-nsave]')){const id=+g('[data-nsave]').dataset.nsave,it=db.entries.find(x=>x.id===id),v=$('noteTa').value.trim();if(it){if(v)it.note=v;else delete it.note;save()}noteId=null;render();toast(v?'Note saved':'Note removed');return}
+  if(g('[data-ncancel]')){noteId=null;render();return}
+  if(g('[data-note]')){noteId=+g('[data-note]').dataset.note;confirmId=null;render();setTimeout(()=>$('noteTa')&&$('noteTa').focus(),0);return}
+  if(g('[data-del]')){confirmId=+g('[data-del]').dataset.del;render();return}
+  if(g('[data-no]')){confirmId=null;render();return}
+  if(g('[data-yes]')){const id=+g('[data-yes]').dataset.yes,gone=db.entries.find(x=>x.id===id);db.entries=db.entries.filter(x=>x.id!==id);save();confirmId=null;openRow=null;render();toast('Entry deleted',()=>{db.entries.push(gone);save();render()});return}
+  if(g('[data-open]')){const id=+g('[data-open]').dataset.open;openRow=openRow===id?null:id;confirmId=null;noteId=null;render()}
 });
 $('dupeFix').onclick=()=>{const d=dupes(),before={entries:JSON.parse(JSON.stringify(db.entries)),perks:[...db.perks]};
   db.entries=db.entries.filter(e=>!d.extra.includes(e.id));db.perks=[...new Set(db.perks)];save();render();
